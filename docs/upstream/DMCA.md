@@ -9,7 +9,7 @@ or in a release of Millida Launcher infringes your copyright, send a notice to
 We respond promptly: we review each complete notice, and if it is valid we remove or disable access
 to the material and tell the person who published it.
 
-Security vulnerabilities do not go to this address. See [SECURITY.md](SECURITY.md).
+Security vulnerabilities do not go to this address. See [SECURITY.md](../../SECURITY.md).
 
 ## What a notice must contain
 

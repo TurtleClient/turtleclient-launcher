@@ -1,4 +1,4 @@
-*[English version: README.md](README.md) | Русский*
+*[English version: README.md](../../README.md) | Русский*
 
 <p align="center">
   <img src=".github/readme/banner-ru.png" alt="Millida Launcher — лаунчер Minecraft с модами, скинами и друзьями">
@@ -126,7 +126,7 @@ Windows — «Параметры» → «Приложения»; macOS — в к
 
 ## Разработчикам
 
-Rust-ядро (Tauri 2) и интерфейс на React, лицензия [GPL-3.0-only](LICENSE). Флаги в выборе языка — [Twemoji](https://github.com/jdecked/twemoji), CC-BY 4.0.
+Rust-ядро (Tauri 2) и интерфейс на React, лицензия [GPL-3.0-only](../../LICENSE). Флаги в выборе языка — [Twemoji](https://github.com/jdecked/twemoji), CC-BY 4.0.
 
 [Как собрать самому](BUILDING.ru.md) · [Устройство](ARCHITECTURE.ru.md) · [Как прислать правку](CONTRIBUTING.ru.md) · [Уязвимости](SECURITY.ru.md) · [Название и логотип](TRADEMARK.ru.md)
 

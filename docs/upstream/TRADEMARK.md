@@ -3,7 +3,7 @@
 Russian version: [TRADEMARK.ru.md](TRADEMARK.ru.md)
 
 The source code of Millida Launcher is distributed under the **GPL-3.0-only** license (the file
-[LICENSE](LICENSE)). This license **does not cover the brand**. Copyright
+[LICENSE](../../LICENSE)). This license **does not cover the brand**. Copyright
 and trademark rights are different things, and the GPL grants rights to the code only.
 
 ## What the GPL does not cover

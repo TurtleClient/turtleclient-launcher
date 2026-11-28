@@ -81,15 +81,15 @@ To run it straight from the source without installing: `bun run tauri dev`.
 | Version | `2.0.0` | The build number, for example `2.0.177` |
 | Updates | On first start the launcher updates itself to the official version | Installed automatically |
 
-To stay on your own build, change `"version": "2.0.0"` to `"version": "99.0.0"` in [`src-tauri/tauri.conf.json`](src-tauri/tauri.conf.json) before `bun run tauri build`. With a number higher than ours, the update will not touch your build.
+To stay on your own build, change `"version": "2.0.0"` to `"version": "99.0.0"` in [`src-tauri/tauri.conf.json`](../../src-tauri/tauri.conf.json) before `bun run tauri build`. With a number higher than ours, the update will not touch your build.
 
-Updates are checked with the signature key from [`tauri.conf.json`](src-tauri/tauri.conf.json) (`plugins.updater.pubkey`). The launcher will not install a swapped file.
+Updates are checked with the signature key from [`tauri.conf.json`](../../src-tauri/tauri.conf.json) (`plugins.updater.pubkey`). The launcher will not install a swapped file.
 
 ## How to check the official installer
 
 - Download only from [millida.net/launcher](https://millida.net/launcher) or from the [releases](https://github.com/millida/launcher/releases) page. Anything else is not ours.
 - Windows: right-click the file, then "Properties", then "Digital Signatures", then "This digital signature is OK".
-- To check that a release file was built here, from this code: the [Release workflow](.github/workflows/release.yml) builds every installer on GitHub servers, and GitHub signs which commit it came from. Check with `gh attestation verify <file> -R millida/launcher`. Or download `provenance.sigstore.json` from the release and add `--bundle provenance.sigstore.json`.
+- To check that a release file was built here, from this code: the [Release workflow](../../.github/workflows/release-windows.yml) builds every installer on GitHub servers, and GitHub signs which commit it came from. Check with `gh attestation verify <file> -R millida/launcher`. Or download `provenance.sigstore.json` from the release and add `--bundle provenance.sigstore.json`.
 - The VirusTotal report for every installer is at [millida.net/launcher/antivirus](https://millida.net/launcher/antivirus).
 
 ## If the build fails

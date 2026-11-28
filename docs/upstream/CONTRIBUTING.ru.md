@@ -43,7 +43,7 @@ sudo apt-get install -y \
   wget
 ```
 
-Это тот же список, который ставит CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)).
+Это тот же список, который ставит CI ([.github/workflows/ci.yml](../../.github/workflows/native-settings-tests.yml)).
 В других дистрибутивах пакеты называются иначе — сверяйтесь с
 [документацией Tauri](https://tauri.app/start/prerequisites/).
 
@@ -180,9 +180,9 @@ cargo test (64) — зелёные`.
 ## Куда писать
 
 - **Баг** — issue по шаблону
-  [«Ошибка»](.github/ISSUE_TEMPLATE/bug_report.yml).
+  [«Ошибка»](../../.github/ISSUE_TEMPLATE/bug_report.yml).
 - **Идея или пожелание** — issue по шаблону
-  [«Предложение»](.github/ISSUE_TEMPLATE/feature_request.yml). Опишите задачу и
+  [«Предложение»](../../.github/ISSUE_TEMPLATE/feature_request.yml). Опишите задачу и
   то, как обходитесь сейчас; решение придумаем вместе.
 - **Уязвимость** — не в issue. Порядок описан в [SECURITY.md](SECURITY.ru.md).
 

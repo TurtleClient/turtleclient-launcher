@@ -87,15 +87,15 @@ git checkout v2.0.177
 | Версия | `2.0.0` | Номер сборки, например `2.0.177` |
 | Обновления | При первом запуске лаунчер сам обновится до официальной версии | Ставятся сами |
 
-Остаться на своей сборке — перед `bun run tauri build` поменяй `"version": "2.0.0"` на `"version": "99.0.0"` в [`src-tauri/tauri.conf.json`](src-tauri/tauri.conf.json). Номер выше нашего — обновление сборку не тронет.
+Остаться на своей сборке — перед `bun run tauri build` поменяй `"version": "2.0.0"` на `"version": "99.0.0"` в [`src-tauri/tauri.conf.json`](../../src-tauri/tauri.conf.json). Номер выше нашего — обновление сборку не тронет.
 
-Обновление проверяется подписью из [`tauri.conf.json`](src-tauri/tauri.conf.json) (`plugins.updater.pubkey`): подменённый файл лаунчер не установит.
+Обновление проверяется подписью из [`tauri.conf.json`](../../src-tauri/tauri.conf.json) (`plugins.updater.pubkey`): подменённый файл лаунчер не установит.
 
 ## Как проверить официальный установщик
 
 - Скачивай только с [millida.net/launcher](https://millida.net/launcher) или со страницы [релизов](https://github.com/millida/launcher/releases). Всё остальное — не наше.
 - Windows: правый клик по файлу → «Свойства» → «Цифровые подписи» → «Подпись действительна».
-- Что файл из релиза собран здесь, из этого кода: каждый установщик собирает [workflow Release](.github/workflows/release.yml) на серверах GitHub, и GitHub подписывает, из какого коммита он получен. Проверка — `gh attestation verify <файл> -R millida/launcher`, или скачай `provenance.sigstore.json` из релиза и добавь `--bundle provenance.sigstore.json`.
+- Что файл из релиза собран здесь, из этого кода: каждый установщик собирает [workflow Release](../../.github/workflows/release-windows.yml) на серверах GitHub, и GitHub подписывает, из какого коммита он получен. Проверка — `gh attestation verify <файл> -R millida/launcher`, или скачай `provenance.sigstore.json` из релиза и добавь `--bundle provenance.sigstore.json`.
 - Отчёт VirusTotal по каждому установщику — [millida.net/launcher/antivirus](https://millida.net/launcher/antivirus).
 
 ## Если не собирается

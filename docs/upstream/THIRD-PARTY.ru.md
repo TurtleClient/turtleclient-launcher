@@ -1,8 +1,8 @@
 # Сторонние компоненты
 
-[English version: THIRD-PARTY.md](THIRD-PARTY.md)
+[English version: THIRD-PARTY.md](../../THIRD-PARTY.md)
 
-Millida Launcher распространяется под [GPL-3.0-only](LICENSE). Ниже — компоненты
+Millida Launcher распространяется под [GPL-3.0-only](../../LICENSE). Ниже — компоненты
 третьих лиц, которые попадают в сборку или используются при сборке, вместе с их
 лицензиями.
 
@@ -67,7 +67,7 @@ Millida Launcher распространяется под [GPL-3.0-only](LICENSE)
 ## Шрифты
 
 Все три шрифта в `public/fonts/` — под **SIL Open Font License 1.1**, полный текст
-в [`public/fonts/OFL.txt`](public/fonts/OFL.txt):
+в [`public/fonts/OFL.txt`](../../public/fonts/OFL.txt):
 
 | Шрифт | Файлы | Правообладатель |
 | --- | --- | --- |

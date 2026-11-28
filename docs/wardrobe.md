@@ -28,7 +28,7 @@ decoration remains active.
 ## Server configuration
 
 Edit `/var/lib/turtleclient/friends/wardrobe-categories.json` using
-[`wardrobe-categories.example.json`](../services/friends/wardrobe-categories.example.json).
+[`wardrobe-categories.example.json`](https://github.com/TurtleClient/Ocean-Rest/tree/master/services/friends/wardrobe-categories.example.json).
 Changes are read on the next request; no service restart is needed.
 
 - `categories`: stable IDs, translated `label` values and physical `slots`.
@@ -65,7 +65,7 @@ items are sold. A launcher-only lock cannot secure those existing routes.
 
 ## Verification
 
-`cargo test --manifest-path services/friends/Cargo.toml --locked` exercises real
+`cargo test --manifest-path ../Ocean-Rest/services/friends/Cargo.toml --locked` exercises real
 isolated HTTP requests, own-account writes, caller UUID rejection, hot category
 reload and denied/allowed paid equip. Frontend tests cover category/type
 separation, entitlement filtering, prices, model UV geometry and tag animation.
