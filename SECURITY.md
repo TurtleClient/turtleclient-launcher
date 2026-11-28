@@ -1,6 +1,6 @@
 # Security
 
-Russian version: [SECURITY.ru.md](SECURITY.ru.md)
+Russian version: [SECURITY.ru.md](docs/upstream/SECURITY.ru.md)
 
 Thank you for taking the time to report a problem. The launcher starts the game, uses the
 network, unpacks archives from external catalogs and stores the user's tokens.
@@ -17,7 +17,7 @@ the update is out gives a ready attack scenario against users who have an
 old build. Give us time to fix it and ship a release. After that we
 do not mind a publication, and we will credit you if you want that.
 
-Copyright and DMCA notices are not security reports. Send them to [dmca@millida.net](mailto:dmca@millida.net); see [DMCA.md](DMCA.md).
+Copyright and DMCA notices are not security reports. Send them to [dmca@millida.net](mailto:dmca@millida.net); see [DMCA.md](docs/upstream/DMCA.md).
 
 What helps us understand faster:
 

@@ -42,7 +42,7 @@ restarts. Switching accounts clears the previous view and stops its heartbeat;
 logging out or selecting an offline account stops polling. Chat and world invites
 are described under Home, friends and chat below; calls are not part of the launcher.
 
-The independent Rust service lives in `services/friends`, listens only on
+The independent Rust service lives in `TurtleClient/Ocean-Rest/services/friends`, listens only on
 `127.0.0.1:3001`, and uses `/var/lib/turtleclient/friends/friends.json` on the VPS.
 Public routes are under `https://45.133.9.162/turtleclient/social/`:
 
@@ -60,7 +60,7 @@ are checked. nginx limits login and API requests. Sessions and online presence
 expire in memory; the database contains only Minecraft IDs/names, friendships
 and pending requests. Back up the friends directory with the Ocean data.
 
-Run `cargo test --manifest-path services/friends/Cargo.toml --locked` for state
+Run `cargo test --manifest-path ../Ocean-Rest/services/friends/Cargo.toml --locked` for state
 and HTTP integration tests using isolated identities. `deploy.py` takes a prebuilt
 Linux binary plus its expected SHA-256, backs up its configuration, validates nginx
 and installs only `turtleclient-friends.service`. Ocean and other services are not

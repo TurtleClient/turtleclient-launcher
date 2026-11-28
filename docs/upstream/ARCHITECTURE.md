@@ -26,35 +26,35 @@ The frontend works with profile names, account IDs and job keys.
 
 Top-level files of the core:
 
-- [src-tauri/src/main.rs](src-tauri/src/main.rs): the entry point, calls `run()`.
-- [src-tauri/src/lib.rs](src-tauri/src/lib.rs): builds the Tauri app:
+- [src-tauri/src/main.rs](../../src-tauri/src/main.rs): the entry point, calls `run()`.
+- [src-tauri/src/lib.rs](../../src-tauri/src/lib.rs): builds the Tauri app:
   plugins (single-instance, deep-link, updater, process, clipboard), the panic
   hook, narrowing the scope of the `asset:` protocol (`allow_assets`), the tray, self-healing,
   the list of commands in `generate_handler!`.
-- [src-tauri/src/tray.rs](src-tauri/src/tray.rs): the tray icon and showing the window.
-- [src-tauri/src/discord.rs](src-tauri/src/discord.rs): Rich Presence over the
+- [src-tauri/src/tray.rs](../../src-tauri/src/tray.rs): the tray icon and showing the window.
+- [src-tauri/src/discord.rs](../../src-tauri/src/discord.rs): Rich Presence over the
   local Discord IPC. Errors are not fatal and are retried no more than once per 30 s.
-- [src-tauri/src/secrets.rs](src-tauri/src/secrets.rs): local secret
+- [src-tauri/src/secrets.rs](../../src-tauri/src/secrets.rs): local secret
   storage.
 
 ## Engine map
 
-### core: [src-tauri/src/engine/core](src-tauri/src/engine/core)
+### core: [src-tauri/src/engine/core](../../src-tauri/src/engine/core)
 
 | Module | Purpose |
 | --- | --- |
-| [http.rs](src-tauri/src/engine/core/http.rs) | the only `reqwest::Client` (built once, with system TLS roots and a webpki fallback), retries, downloads with sha1/sha256/sha512 and size checks, resuming |
-| [jobs.rs](src-tauri/src/engine/core/jobs.rs) | registry of running installs by key: cancel, progress, protection against two installs of the same thing |
-| [paths.rs](src-tauri/src/engine/core/paths.rs) | `data_dir()` and `game_root()`, moving the game folder, atomic json writes, cache size and cleanup, Flatpak detection |
-| [archive.rs](src-tauri/src/engine/core/archive.rs) | unpacking zip through checked paths |
-| [safepath.rs](src-tauri/src/engine/core/safepath.rs) | `safe_join`, `safe_child`, `safe_file_name`: the only place that validates untrusted paths |
-| [crash.rs](src-tauri/src/engine/core/crash.rs) | the panic hook and the log of crashes of the launcher itself |
-| [dedup.rs](src-tauri/src/engine/core/dedup.rs) | shared file storage between instances: `objects/<xx>/<sha1>`, hard links instead of copies, installing without downloading a file we already have, garbage collection |
-| [proc.rs](src-tauri/src/engine/core/proc.rs) | starting child processes without a console window popping up on Windows |
-| [selfupdate.rs](src-tauri/src/engine/core/selfupdate.rs) | the fallback update channel: its own manifest parsing and a minisign signature check with the same key as the plugin |
-| [selfheal.rs](src-tauri/src/engine/core/selfheal.rs) | if the webview did not report that it is ready, the install is treated as broken |
+| [http.rs](../../src-tauri/src/engine/core/http.rs) | the only `reqwest::Client` (built once, with system TLS roots and a webpki fallback), retries, downloads with sha1/sha256/sha512 and size checks, resuming |
+| [jobs.rs](../../src-tauri/src/engine/core/jobs.rs) | registry of running installs by key: cancel, progress, protection against two installs of the same thing |
+| [paths.rs](../../src-tauri/src/engine/core/paths.rs) | `data_dir()` and `game_root()`, moving the game folder, atomic json writes, cache size and cleanup, Flatpak detection |
+| [archive.rs](../../src-tauri/src/engine/core/archive.rs) | unpacking zip through checked paths |
+| [safepath.rs](../../src-tauri/src/engine/core/safepath.rs) | `safe_join`, `safe_child`, `safe_file_name`: the only place that validates untrusted paths |
+| [crash.rs](../../src-tauri/src/engine/core/crash.rs) | the panic hook and the log of crashes of the launcher itself |
+| [dedup.rs](../../src-tauri/src/engine/core/dedup.rs) | shared file storage between instances: `objects/<xx>/<sha1>`, hard links instead of copies, installing without downloading a file we already have, garbage collection |
+| [proc.rs](../../src-tauri/src/engine/core/proc.rs) | starting child processes without a console window popping up on Windows |
+| [selfupdate.rs](../../src-tauri/src/engine/core/selfupdate.rs) | the fallback update channel: its own manifest parsing and a minisign signature check with the same key as the plugin |
+| [selfheal.rs](../../src-tauri/src/engine/core/selfheal.rs) | if the webview did not report that it is ready, the install is treated as broken |
 
-### game: [src-tauri/src/engine/game](src-tauri/src/engine/game)
+### game: [src-tauri/src/engine/game](../../src-tauri/src/engine/game)
 
 `mcmeta.rs`: the Mojang version manifest and parsing the version json.
 `install.rs`: downloading the client, libraries and assets (in parallel, with
@@ -76,7 +76,7 @@ raise memory, install the needed Java. `apply_crash_fix` does exactly one.
 `ping.rs`: server ping over the Minecraft protocol.
 `playtime.rs`: play time statistics.
 
-### content: [src-tauri/src/engine/content](src-tauri/src/engine/content)
+### content: [src-tauri/src/engine/content](../../src-tauri/src/engine/content)
 
 `modrinth.rs`: search and install of projects. The content type decides the folder
 (`mods`, `resourcepacks`, `shaderpacks`, `datapacks`, `saves`).
@@ -94,7 +94,7 @@ checks an instance that is already built. Install and preview use the same
 code, so they cannot differ.
 `updates.rs`: checking and applying content updates.
 
-### profiles: [src-tauri/src/engine/profiles](src-tauri/src/engine/profiles)
+### profiles: [src-tauri/src/engine/profiles](../../src-tauri/src/engine/profiles)
 
 `store.rs`: `profiles.json`, create, rename, duplicate, delete.
 `mods.rs`, `groups.rs`, `covers.rs`: instance contents, groups, covers.
@@ -111,7 +111,7 @@ File addresses are accepted only from catalog hosts, and `install_manifest` is t
 only install path, both for the code and for the cloud.
 `logs.rs`, `sharelog.rs`: reading and uploading logs.
 
-### accounts: [src-tauri/src/engine/accounts](src-tauri/src/engine/accounts)
+### accounts: [src-tauri/src/engine/accounts](../../src-tauri/src/engine/accounts)
 
 `microsoft.rs`: the Microsoft device flow and the chain Xbox Live → XSTS → Minecraft
 Services → profile. The client_id comes from `option_env!("MILLIDA_MS_CLIENT_ID")`,
@@ -123,7 +123,7 @@ are checked, and the core adds the token.
 invalidation. `session_presence` is the only thing the frontend learns about secrets:
 the fact that they exist.
 
-### skins: [src-tauri/src/engine/skins](src-tauri/src/engine/skins)
+### skins: [src-tauri/src/engine/skins](../../src-tauri/src/engine/skins)
 
 `mojang.rs`: the profile, uploading a skin and changing a cape through Minecraft Services.
 `library.rs`: the local library of skins and capes.
@@ -133,7 +133,7 @@ instance that has no skin mod of its own. A disabled or deleted copy is not
 brought back. The switch is in the instance settings.
 `heads.rs`: rendering and caching avatar heads.
 
-### FPS Boost: [src-tauri/src/engine/game/fpsboost.rs](src-tauri/src/engine/game/fpsboost.rs)
+### FPS Boost: [src-tauri/src/engine/game/fpsboost.rs](../../src-tauri/src/engine/game/fpsboost.rs)
 
 A per-instance mode. It installs speed-up mods for its loader (Sodium/Embeddium and
 the like), turns on a GC profile for the JVM and lowers heavy graphics settings in
@@ -141,14 +141,14 @@ the like), turns on a GC profile for the JVM and lowers heavy graphics settings 
 (`fpsBoostMods`, `fpsBoostVideo`), so turning it off removes exactly its own mods and
 restores exactly the previous setting values.
 
-### cloud: [src-tauri/src/engine/cloud.rs](src-tauri/src/engine/cloud.rs)
+### cloud: [src-tauri/src/engine/cloud.rs](../../src-tauri/src/engine/cloud.rs)
 
 A cloud profile on a Millida account: a snapshot of instance descriptions (the same
 manifests as in sharing), interface settings, groups and the list of themes. Links and hashes
 go to the cloud, not files, so a hundred instances weigh hundreds of kilobytes.
 `cloud_pull` installs only missing instances unless you name them explicitly.
 
-### media: [src-tauri/src/engine/media](src-tauri/src/engine/media)
+### media: [src-tauri/src/engine/media](../../src-tauri/src/engine/media)
 
 Music, interface sounds and wallpapers: downloading, re-encoding ogg (WKWebView on
 macOS does not play it), choosing a file by the user.
@@ -157,24 +157,24 @@ macOS does not play it), choosing a file by the user.
 
 - There is no router. A screen is switched with the class `on` on `<section class="screen">`.
   The active screen is stored in `useUi().screen`
-  ([src/state/ui.ts](src/state/ui.ts), `ScreenId`). Screen components
+  ([src/state/ui.ts](../../src/state/ui.ts), `ScreenId`). Screen components
   are loaded lazily and warmed up after start:
-  [src/screens/registry.ts](src/screens/registry.ts).
+  [src/screens/registry.ts](../../src/screens/registry.ts).
 - State is zustand, one store per area: accounts, profiles, mods, installs,
-  friends, game, wallpapers, servers, UI ([src/state](src/state)).
+  friends, game, wallpapers, servers, UI ([src/state](../../src/state)).
 - CSS is plain files without preprocessors or UI libraries. They are imported in
-  [src/main.tsx](src/main.tsx) strictly in the order `01-base` → `05-media`.
+  [src/main.tsx](../../src/main.tsx) strictly in the order `01-base` → `05-media`.
   Do not change the order: the cascade depends on it.
-- [src/ipc/tauri.ts](src/ipc/tauri.ts) is the bridge to Tauri. The API is imported from
+- [src/ipc/tauri.ts](../../src/ipc/tauri.ts) is the bridge to Tauri. The API is imported from
   packages, not from `window.__TAURI__`: the global is turned off
   (`withGlobalTauri: false`), so that XSS cannot reach IPC. `hasTauri()`
   tells the app from a browser. Without the core, screens show placeholders.
-- [src/ipc/commands.ts](src/ipc/commands.ts): typed wrappers over
+- [src/ipc/commands.ts](../../src/ipc/commands.ts): typed wrappers over
   `invoke`, one per command.
-- [src/ipc/events.ts](src/ipc/events.ts): subscriptions to core events:
+- [src/ipc/events.ts](../../src/ipc/events.ts): subscriptions to core events:
   `launch-progress`, `launch-warning`, `install-progress`, `game-exit`,
   `game-log`, `host-console`, `tray-exit` and others.
-- [src/lib](src/lib): helpers: `api.ts` (HTTP to the backend),
+- [src/lib](../../src/lib): helpers: `api.ts` (HTTP to the backend),
   `secure.ts` (knowing that sessions exist, without values), `launch.ts`, `install.ts`,
   `updater.ts`, `telemetry.ts`, `markdown.tsx`, `mine3d.ts` (lazy loading of the
   3D skin preview engine from `src/vendor/mine3d`), `skinBody.ts` (offscreen rendering
@@ -196,27 +196,27 @@ viewer as a separate stream and is not compressed below a readable bitrate. So i
 ceiling is divided by the number of viewers, sharing is available while the call has no more than
 five people, and it is fully off when the connection goes through the relay.
 
-- [src/state/call.ts](src/state/call.ts): call state and the whole order of
+- [src/state/call.ts](../../src/state/call.ts): call state and the whole order of
   actions: dialing, answering, joining group voice, a drop, mute, deafen, screen
   sharing. In a direct call, the role (caller / answerer) decides who yields on renegotiation. In a group, the order of
   identifiers decides. Neither changes
   when the connection is rebuilt after a drop.
-- [src/lib/call/session.ts](src/lib/call/session.ts): a call as a set of
+- [src/lib/call/session.ts](../../src/lib/call/session.ts): a call as a set of
   connections. A direct call is a special case with one partner: both forms use
   the same code, otherwise mute and screen sharing would behave differently in a group than in a direct call.
 - Group: the room is always open. People join it, they are not dialed. The membership
   is counted by the server and sent in a `roster` envelope. The launcher checks in every 15
   seconds, so an API restart does not lose the membership.
-- [src/lib/call/peer.ts](src/lib/call/peer.ts): `RTCPeerConnection`: tracks,
+- [src/lib/call/peer.ts](../../src/lib/call/peer.ts): `RTCPeerConnection`: tracks,
   the state channel (mute and screen sharing go through it, not through the server),
   connection quality.
-- [src/lib/call/signal.ts](src/lib/call/signal.ts): receiving envelopes. A request
+- [src/lib/call/signal.ts](../../src/lib/call/signal.ts): receiving envelopes. A request
   hangs on the server until an event, so a call rings at once and an idle
   launcher does not poll the API for nothing.
-- [src/lib/call/mic-worklet.ts](src/lib/call/mic-worklet.ts): noise suppression.
+- [src/lib/call/mic-worklet.ts](../../src/lib/call/mic-worklet.ts): noise suppression.
   It is computed by `micGateStep`, which is also inserted as text into the source of
   the processor: one
-  implementation, but testable with an ordinary test ([gate.test.ts](src/lib/call/gate.test.ts)).
+  implementation, but testable with an ordinary test ([gate.test.ts](../../src/lib/call/gate.test.ts)).
   The processor is loaded through `blob:`. A file of its own would require widening
   `script-src`, and that is pinned by a core test. For the same reason there is no
   WebAssembly noise suppression: it needs `wasm-unsafe-eval`.
@@ -231,7 +231,7 @@ five people, and it is fully off when the connection goes through the relay.
 
 ## Security as an architecture principle
 
-1. **Secrets only in Rust.** [secrets.rs](src-tauri/src/secrets.rs) is our own
+1. **Secrets only in Rust.** [secrets.rs](../../src-tauri/src/secrets.rs) is our own
    vault: `secrets.bin` is encrypted with AES-256-GCM (a fresh nonce per write, the key name
    as AAD). The key `device.key` is 32 random bytes, wrapped with DPAPI on Windows
    and with 0600 permissions on Unix. The final cipher key is derived with HKDF-SHA256 from
@@ -243,11 +243,11 @@ five people, and it is fully off when the connection goes through the relay.
    `ms_profile`, `ms_set_cape`, `ms_upload_skin`, `launch_game` take
    `accountId`, and the core gets the token from the vault itself. The only thing the frontend
    learns is `session_status`: whether a session exists or not
-   ([src/lib/secure.ts](src/lib/secure.ts)). Tokens from old versions that lived
+   ([src/lib/secure.ts](../../src/lib/secure.ts)). Tokens from old versions that lived
    in `localStorage` are deleted at start.
 3. **Paths from external data.** Everything that comes from an mrpack, CurseForge
    manifests and over IPC goes through `safe_join` / `safe_child` /
-   `safe_file_name` ([safepath.rs](src-tauri/src/engine/core/safepath.rs)).
+   `safe_file_name` ([safepath.rs](../../src-tauri/src/engine/core/safepath.rs)).
    Absolute paths are dropped (`PathBuf::join` silently replaces the base), as are traversal
    with `..`, control characters, reserved Windows names, and names that end
    with a dot or a space. The check runs on the canonicalized path, not
@@ -258,25 +258,25 @@ five people, and it is fully off when the connection goes through the relay.
    and CurseForge files by the hashes of their APIs, the launcher update by the
    minisign signature.
 5. **Webview permissions are cut down.**
-   [src-tauri/capabilities/default.json](src-tauri/capabilities/default.json)
+   [src-tauri/capabilities/default.json](../../src-tauri/capabilities/default.json)
    allows only events, control of its own window, the updater, deep-link,
    writing to the clipboard and restarting the process. No file system and no shell.
    Links and folders are opened by core commands, not by the shell.
 6. **CSP and the asset protocol scope.** In
-   [tauri.conf.json](src-tauri/tauri.conf.json), `script-src` is only `'self'`,
+   [tauri.conf.json](../../src-tauri/tauri.conf.json), `script-src` is only `'self'`,
    `object-src` is `'none'`, `frame-src` is exactly two players
    (`www.youtube-nocookie.com` and `w.soundcloud.com`: music by link and
    trailers), and the list of external hosts in `connect-src`
    is closed (a new domain must be added to both blocks: `csp` and `devCsp`).
    The `asset:` scope is empty in the config and is narrowed at runtime to the data folder and
-   the game folder (`allow_assets` in [lib.rs](src-tauri/src/lib.rs)).
+   the game folder (`allow_assets` in [lib.rs](../../src-tauri/src/lib.rs)).
 
 ## How the game starts
 
 The entry point is `install_and_launch_into`
-([launch.rs](src-tauri/src/engine/game/launch.rs)). It is called by the commands
+([launch.rs](../../src-tauri/src/engine/game/launch.rs)). It is called by the commands
 `launch_game` / `launch_profile` / `quick_play` and runs the pipeline of
-[pipeline/mod.rs](src-tauri/src/engine/game/pipeline/mod.rs): **Plan** (pure functions in
+[pipeline/mod.rs](../../src-tauri/src/engine/game/pipeline/mod.rs): **Plan** (pure functions in
 `pipeline/plan.rs`: what the version needs, the merged version json, the classpath and the whole
 Java command line), **Prepare** (a graph of tasks in `pipeline/graph.rs`: the account's session,
 Java, the client, libraries, natives, assets, the loader's metadata and the network checks run side
@@ -284,7 +284,7 @@ by side; a Forge/NeoForge installer waits for Java, the client and the libraries
 dependencies of the build's mods are installed before the start), **Start** (`start_game`) and
 **Watch** (`watch_game`). The lobby may prepare a build ahead of Play (`pipeline/warm.rs`); then
 Play skips the files. The command line of 20 reference builds is pinned by snapshot tests
-([launch_snap.rs](src-tauri/src/engine/game/launch_snap.rs), `src-tauri/tests/data/launch`).
+([launch_snap.rs](../../src-tauri/src/engine/game/launch_snap.rs), `src-tauri/tests/data/launch`).
 
 1. **Profile.** The game version, the loader and its version come from `profiles.json`.
    The JVM arguments, window size and the
@@ -340,9 +340,9 @@ Example: the command `list_backups`.
    `tauri::async_runtime::spawn_blocking`, otherwise the window freezes. Send progress through
    `app.emit(...)` and the job registry from `jobs.rs`, not by returning a value at the end.
 3. **Registration.** Add `commands::<module>::<name>` to
-   `tauri::generate_handler![...]` in [lib.rs](src-tauri/src/lib.rs). Without this,
+   `tauri::generate_handler![...]` in [lib.rs](../../src-tauri/src/lib.rs). Without this,
    `invoke` returns an error about an unknown command.
-4. **The wrapper on the frontend.** In [src/ipc/commands.ts](src/ipc/commands.ts):
+4. **The wrapper on the frontend.** In [src/ipc/commands.ts](../../src/ipc/commands.ts):
 
    ```ts
    export const listBackups = (profile: string) =>
@@ -353,7 +353,7 @@ Example: the command `list_backups`.
    (`snake_case` in Rust is mapped automatically). Describe struct types with
    an interface next to it, not with `any`.
 5. **Events, if there are any.** A new event is a subscription in
-   [src/ipc/events.ts](src/ipc/events.ts), modeled on the existing ones. It
+   [src/ipc/events.ts](../../src/ipc/events.ts), modeled on the existing ones. It
    returns `null` outside Tauri, so that browser mode does not crash.
 6. **Check.** `bun run typecheck`, then `cargo clippy --all-targets -- -D warnings`
    and `cargo test` from `src-tauri`.
@@ -377,11 +377,11 @@ And never return the value of a token to the frontend: return a flag.
   cargo test -- --ignored   # tests that need the network
   ```
 
-- **Frontend.** `bun test` (for example, [src/state/msLogin.test.ts](src/state/msLogin.test.ts)).
+- **Frontend.** `bun test` (for example, [src/state/msLogin.test.ts](../../src/state/msLogin.test.ts)).
 - **Static checks.** `bun run typecheck` (`tsc`, strict, incremental) and
   `cargo clippy --all-targets -- -D warnings`. No formatter is used.
 - **Build gate.** After the build, `bun run build:web` runs
-  [scripts/check-frontend-gate.mjs](scripts/check-frontend-gate.mjs): the bundle
+  [scripts/check-frontend-gate.mjs](../../scripts/check-frontend-gate.mjs): the bundle
   must still contain the `frontend_ready` call. Otherwise the core treats the webview as dead and
   reinstalls the launcher on every start (`core/selfheal.rs`).
 
