@@ -35,6 +35,8 @@ export interface ShopInventory {
   catalog_items: OceanItem[]
   catalog_prices: Record<string, number | null>
   items: OceanItem[]
+  discount?: { cosmetics_percent: number; shells_percent: number; source: string; personal_only: boolean }
+  shell_offers?: { id: string; amount: number; bonus: number; price_minor: number; base_price_minor: number; currency: string; available: boolean; personal_only: boolean }[]
   balance: number
   plus_until: number
   currency?: boolean

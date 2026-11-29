@@ -85,6 +85,8 @@ export function TurtleShop({ on }: { on: boolean }) {
           <span className="ts-eyebrow">TurtleClient</span>
           <h1>{t('Turtle: Turtle Shop')}</h1>
           <p>{t('Turtle: cosmetics for your Turtle wardrobe. Everything you buy stays on your Minecraft account.')}</p>
+          {inventory?.discount && inventory.discount.cosmetics_percent > 0 ? <p className="ts-discount-note">{t('Turtle: personal purchases only. Discounts do not stack and do not apply to gifts.')}</p> : null}
+
         </div>
         {accountId ? (
           <div className="ts-wallet">
@@ -93,6 +95,7 @@ export function TurtleShop({ on }: { on: boolean }) {
               <ShellIcon size={34} />
               <b>{inventory ? balance.toLocaleString(locale) : loading ? '…' : '—'}</b>
             </span>
+            {inventory?.discount && inventory.discount.cosmetics_percent > 0 ? <span className="ts-chip">{t('Turtle: cosmetics −{n}%, Shells −{s}%', { n: inventory.discount.cosmetics_percent, s: inventory.discount.shells_percent })}</span> : null}
             {plusUntil ? <span className="ts-chip is-plus"><Icon id="i-crown" />{t('Turtle: Turtle Plus active until {date}', { date: plusUntil })}</span> : null}
             {rewards && rewards.daily_amount > 0 ? (
               rewards.daily_claimed ? (
@@ -109,6 +112,7 @@ export function TurtleShop({ on }: { on: boolean }) {
         ) : null}
       </header>
 
+      {inventory?.shell_offers?.length ? <details className="card"><summary>{t('Turtle: proposed Shells packages')}</summary><p>{t('Turtle: price preview only. Real-money purchases are not available yet.')}</p>{inventory.shell_offers.map(offer => <p key={offer.id}>{offer.amount.toLocaleString(locale)}{offer.bonus ? ` + ${offer.bonus.toLocaleString(locale)}` : ""} Shells · {new Intl.NumberFormat(locale, { style: 'currency', currency: offer.currency }).format(offer.price_minor / 100)}</p>)}</details> : null}
       {!accountId ? (
         <div className="card ts-empty-card">
           <ShellIcon size={56} />

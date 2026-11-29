@@ -6719,5 +6719,9 @@
   "Turtle: configuration could not be saved. Check write access to the launcher folder and try again.": "Turtle: configuration could not be saved. Check write access to the launcher folder and try again.",
   "Turtle: Minecraft account verification is temporarily unavailable. Check your connection and try again.": "Turtle: Minecraft account verification is temporarily unavailable. Check your connection and try again.",
   "Turtle: the client could not be started. Check whether Windows security blocked it and try again.": "Turtle: the client could not be started. Check whether Windows security blocked it and try again.",
-  "Turtle: start files could not be prepared. Check write access to your game folder.": "Turtle: start files could not be prepared. Check write access to your game folder."
+  "Turtle: start files could not be prepared. Check write access to your game folder.": "Turtle: start files could not be prepared. Check write access to your game folder.",
+  "Turtle: cosmetics −{n}%, Shells −{s}%": "Cosmetics −{n}%, Shells −{s}%",
+  "Turtle: personal purchases only. Discounts do not stack and do not apply to gifts.": "Personal purchases only. Discounts do not stack and do not apply to gifts.",
+  "Turtle: proposed Shells packages": "Proposed Shells packages",
+  "Turtle: price preview only. Real-money purchases are not available yet.": "Price preview only. Real-money purchases are not available yet."
 }
