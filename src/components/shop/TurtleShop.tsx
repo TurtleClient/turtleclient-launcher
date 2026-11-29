@@ -10,6 +10,7 @@ import { CartDrawer } from './turtle/CartDrawer'
 import { CheckoutDialog } from './turtle/CheckoutDialog'
 import { GiftDialog } from './turtle/GiftDialog'
 import { PreviewDialog } from './turtle/PreviewDialog'
+import { TeamPerks } from './turtle/TeamPerks'
 import { ShellIcon, Shells } from './turtle/ShellIcon'
 import { CATEGORY_ICON, ShopCard, useCategoryLabel } from './turtle/ShopCard'
 import '../../styles/pixel/shop2.css'
@@ -95,7 +96,8 @@ export function TurtleShop({ on }: { on: boolean }) {
               <ShellIcon size={34} />
               <b>{inventory ? balance.toLocaleString(locale) : loading ? '…' : '—'}</b>
             </span>
-            {inventory?.discount && inventory.discount.cosmetics_percent > 0 ? <span className="ts-chip">{t('Turtle: cosmetics −{n}%, Shells −{s}%', { n: inventory.discount.cosmetics_percent, s: inventory.discount.shells_percent })}</span> : null}
+            {inventory?.discount && inventory.discount.cosmetics_percent > 0 && !inventory.perks?.unlimited ? <span className="ts-chip">{t('Turtle: cosmetics −{n}%, Shells −{s}%', { n: inventory.discount.cosmetics_percent, s: inventory.discount.shells_percent })}</span> : null}
+            {inventory?.perks?.unlimited ? <span className="ts-chip">{t('Turtle: all cosmetics are free for your team role.')}</span> : inventory?.perks?.monthly_limit ? <span className="ts-chip">{t('Turtle: {n} monthly selections left',{n:inventory.perks.remaining})}</span> : null}
             {plusUntil ? <span className="ts-chip is-plus"><Icon id="i-crown" />{t('Turtle: Turtle Plus active until {date}', { date: plusUntil })}</span> : null}
             {rewards && rewards.daily_amount > 0 ? (
               rewards.daily_claimed ? (
@@ -112,6 +114,7 @@ export function TurtleShop({ on }: { on: boolean }) {
         ) : null}
       </header>
 
+      {inventory?.perks ? <TeamPerks inventory={inventory} /> : null}
       {inventory?.shell_offers?.length ? <details className="card"><summary>{t('Turtle: proposed Shells packages')}</summary><p>{t('Turtle: price preview only. Real-money purchases are not available yet.')}</p>{inventory.shell_offers.map(offer => <p key={offer.id}>{offer.amount.toLocaleString(locale)}{offer.bonus ? ` + ${offer.bonus.toLocaleString(locale)}` : ""} Shells · {new Intl.NumberFormat(locale, { style: 'currency', currency: offer.currency }).format(offer.price_minor / 100)}</p>)}</details> : null}
       {!accountId ? (
         <div className="card ts-empty-card">

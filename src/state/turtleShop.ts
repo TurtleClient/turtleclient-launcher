@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { turtle } from '../lib/turtleclient'
-import { addLine, cartSummary, giftLabel, giftable, parseCart, productOf, shopError } from '../lib/turtleShop'
+import { addLine, cartSummary, giftLabel, giftable, parseCart, productOf, personalProduct, shopError } from '../lib/turtleShop'
 import type { CartLine, GiftQuote, GiftRow, ShopInventory, TurtlePet } from '../lib/turtleShop'
 import { useAccounts } from './accounts'
 
@@ -257,7 +257,7 @@ export async function checkout(gift: { peer: string; quotes: Record<string, Gift
           await leaveNote(id, peer, gift?.message || '', line)
           report({ key: line.key, name: line.name, status: 'gifted' })
         } else {
-          const next = await call<ShopInventory>('buy', { product: productOf(line) })
+          const next = await call<ShopInventory>('buy', { product: personalProduct(inventory, line) })
           if (current === generation) setInventory(next)
           report({ key: line.key, name: line.name, status: 'bought' })
         }
@@ -314,4 +314,13 @@ export async function answerGift(id: string, accept: boolean): Promise<string> {
   } finally {
     if (current === generation) useTurtleShop.setState({ busy: null })
   }
+}
+
+export async function teamCode(action: 'giveaway_create' | 'giveaway_redeem', code = '', line?: CartLine): Promise<string> {
+  const current=generation;
+  try {
+    const inventory=await call<ShopInventory>(action,{name:code,id:crypto.randomUUID(),...(line?{product:productOf(line)}:{})});
+    if(current===generation)setInventory(inventory);
+    return '';
+  } catch(e) { return String(e).includes('409') ? 'Turtle: code used, item owned or monthly allowance exhausted.' : shopError(e); }
 }

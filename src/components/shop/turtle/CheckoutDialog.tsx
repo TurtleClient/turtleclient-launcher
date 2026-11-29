@@ -31,6 +31,8 @@ export function CheckoutDialog({ onClose }: { onClose: () => void }) {
 
   const summary = cartSummary(inventory, cart)
   const balance = inventory?.balance ?? 0
+  const monthlyNeeded=summary.lines.filter(l=>!l.owned).reduce((n,l)=>n+(inventory?.perks?.choice_costs[l.id]||0),0)
+  const monthlyOver=monthlyNeeded>(inventory?.perks?.remaining||0)
   const gift = mode === 'gift'
   const friend = friends.find(f => f.uuid === peer)
 
@@ -53,7 +55,7 @@ export function CheckoutDialog({ onClose }: { onClose: () => void }) {
   const total = gift ? giftRows.reduce((sum, row) => sum + (row.price ?? 0), 0) : summary.total
   const count = gift ? giftRows.filter(row => row.price !== null).length : summary.payable
   const short = total > balance
-  const ready = count > 0 && !short && (!gift || (!!peer && !!quotes && !quoting))
+  const ready = count > 0 && !short && (gift || !monthlyOver) && (!gift || (!!peer && !!quotes && !quoting))
 
   async function confirm() {
     if (!ready) return
@@ -97,6 +99,7 @@ export function CheckoutDialog({ onClose }: { onClose: () => void }) {
                 <p className="faint-note">{t('Turtle: no friends yet. Add friends on the Friends page to send gifts.')}</p>
               )
             ) : null}
+            {!gift && monthlyOver ? <p role="alert">{t('Turtle: this cart needs more monthly selections than remain. Remove an item first.')}</p> : null}
             <ul className="ts-lines compact">
               {(gift ? giftRows : summary.lines.map(line => ({ line, price: line.owned ? null : line.price, note: line.owned ? t('Turtle: already owned') : line.price === null ? t('Turtle: not available') : '' }))).map(({ line, price, note }) => (
                 <li key={line.key} className={'ts-line r-' + line.rarity + (note ? ' is-off' : '')}>

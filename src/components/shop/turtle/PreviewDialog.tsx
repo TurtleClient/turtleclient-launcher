@@ -7,6 +7,7 @@ import { setScreen } from '../../../state/ui'
 import { Icon } from '../../Icon'
 import { Shells } from './ShellIcon'
 import { useKindLabel, useRarityLabel } from './ShopCard'
+import { GiveawayButton } from './TeamPerks'
 import { TurtlePreview } from './TurtlePreview'
 
 const item = (line: CartLine) => ({ kind: line.kind, id: line.id, hash: line.hash, slot: line.slot, owner: line.owner })
@@ -90,6 +91,8 @@ export function PreviewDialog({ entry, inventory, inCart, onCart, onBuyNow, onGi
             )}
             {entry.endsAt && !entry.owned ? <span className="ts-chip"><Icon id="i-clock" />{t('Turtle: until {date}', { date: new Date(entry.endsAt * 1000).toLocaleDateString(locale) })}</span> : null}
           </div>
+          {inventory?.perks?.choice_costs[entry.id] ? <p>{t('Turtle: uses {n} monthly selections. You keep the items permanently.',{n:inventory.perks.choice_costs[entry.id]})}</p> : null}
+          <GiveawayButton entry={entry} inventory={inventory} />
           <div className="ts-preview-acts">
             {buyable ? (
               <>
