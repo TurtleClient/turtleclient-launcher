@@ -40,6 +40,17 @@ Voraussetzungen und vollständige Prüfungen: [CONTRIBUTING.md](CONTRIBUTING.md)
 Die Anwendung bleibt GPL-3.0-only; mitgelieferte Komponenten behalten ihre
 jeweiligen Lizenzen. Vorhandene Installer-/Updater-Verträge bleiben unverändert.
 
+## Persönliche Shoppreise
+
+Der Launcher zeigt Ocean-Preisangebote einschließlich Team-/Plus-Rabatt an:
+Admin 100 %, Mod 50 %, Translator 30 %, Partner 25 %, Turtle Plus 10 %.
+Der höchste Vorteil gilt einmalig für Eigenkäufe; Geschenke kosten den regulären
+Preis. Shells-Pakete bleiben eine gekennzeichnete Preisvorschau ohne Echtgeldkauf.
+Die Berechnung und Berechtigungsprüfung liegen ausschließlich in
+[Ocean](https://github.com/TurtleClient/Ocean-Rest/blob/master/docs/discounts.md).
+Die Vorschau mit synthetischem Mod-Konto ist unter
+[docs/screenshots/team-discounts.png](docs/screenshots/team-discounts.png) dokumentiert.
+
 ## Anmeldung, Start und Updates
 
 Der Launcher liefert seinen Microsoft-Anmeldehelfer mit; ein separat installierter

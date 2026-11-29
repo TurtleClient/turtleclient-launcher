@@ -35,6 +35,8 @@ export interface ShopInventory {
   catalog_items: OceanItem[]
   catalog_prices: Record<string, number | null>
   items: OceanItem[]
+  discount?: { cosmetics_percent: number; shells_percent: number; source: string; personal_only: boolean }
+  shell_offers?: { id: string; amount: number; bonus: number; price_minor: number; base_price_minor: number; currency: string; available: boolean; personal_only: boolean }[]
   balance: number
   plus_until: number
   currency?: boolean
@@ -193,7 +195,7 @@ export function isOwned(inv: ShopInventory, line: CartLine): boolean {
   return line.bundle ? !!inv.rewards?.bundles?.[line.id]?.owned : ownsItem(inv.items, line)
 }
 
-export const giftable = (line: CartLine) => !line.bundle && GIFT_KINDS.has(line.kind)
+export const giftable = (line: CartLine) => !line.bundle && line.slot !== 'name_tag' && GIFT_KINDS.has(line.kind)
 
 /** The client's catalogue, in its order: models by body slot, then the other kinds. */
 export const TURTLE_CATEGORIES = ['head', 'back', 'torso', 'shoulder', 'cape', 'name_tag', 'aura', 'trail', 'pet', 'emote', 'bundle'] as const

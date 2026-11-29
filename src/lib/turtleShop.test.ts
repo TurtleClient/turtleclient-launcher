@@ -20,6 +20,17 @@ const inventory = (patch: Partial<ShopInventory> = {}): ShopInventory => ({
 })
 
 describe('prices and ownership follow Ocean', () => {
+  test('personal prices are quoted by Ocean and discount metadata is never applied twice', () => {
+    const inv = inventory({
+      discount: { cosmetics_percent: 50, shells_percent: 50, source: 'mod', personal_only: true },
+      catalog_prices: { 'model:angel_halo': 175 },
+      rewards: { daily_amount: 25, daily_streak: 0, daily_claimed: false, bundles: { angel_bundle: { price: 840, owned: false, ends_at: null } } },
+    })
+    expect(priceOf(inv, lineOf(halo))).toBe(175)
+    expect(cartSummary(inv, [lineOf(halo), bundleLine('angel_bundle')]).total).toBe(1015)
+    expect(priceOf({ ...inv, discount: { ...inv.discount!, cosmetics_percent: 100 } }, lineOf(halo))).toBe(175)
+    expect(giftable(lineOf({ ...halo, slot: 'name_tag' }))).toBe(false)
+  })
   test('capes are priced by file, other items by kind and id', () => {
     expect(priceOf(inventory(), lineOf(cape))).toBe(250)
     expect(priceOf(inventory(), lineOf(halo))).toBe(400)
