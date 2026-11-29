@@ -35,6 +35,7 @@ export interface ShopInventory {
   catalog_items: OceanItem[]
   catalog_prices: Record<string, number | null>
   items: OceanItem[]
+  perks?: { month: string; unlimited: boolean; monthly_limit: number; used: number; remaining: number; giveaway_unlimited?: boolean; giveaway_limit: number; giveaway_remaining: number; choice_costs: Record<string,number>; giveaway_products: string[]; giveaways: {id:string;code:string;product_id:string;name:string;created:number;redeemed:boolean}[] }
   discount?: { cosmetics_percent: number; shells_percent: number; source: string; personal_only: boolean }
   shell_offers?: { id: string; amount: number; bonus: number; price_minor: number; base_price_minor: number; currency: string; available: boolean; personal_only: boolean }[]
   balance: number
@@ -164,6 +165,11 @@ export function bundleParts(inv: ShopInventory | null, id: string): CartLine[] {
 }
 
 /** The product body Ocean's buy, quote and gift routes expect. */
+export function personalProduct(inv: ShopInventory | null, line: CartLine) {
+  const product=productOf(line);
+  return inv?.perks?.choice_costs[line.id] ? {...product,kind:'team_choice',id:line.id} : product;
+}
+
 export function productOf(line: CartLine) {
   return line.bundle ? { kind: 'promo_bundle', id: line.id, hash: '', owner: '' } : { kind: line.kind, id: line.id, hash: line.hash, owner: line.owner }
 }

@@ -40,16 +40,22 @@ Voraussetzungen und vollständige Prüfungen: [CONTRIBUTING.md](CONTRIBUTING.md)
 Die Anwendung bleibt GPL-3.0-only; mitgelieferte Komponenten behalten ihre
 jeweiligen Lizenzen. Vorhandene Installer-/Updater-Verträge bleiben unverändert.
 
-## Persönliche Shoppreise
+## Freiauswahl und Verlosungscodes
 
-Der Launcher zeigt Ocean-Preisangebote einschließlich Team-/Plus-Rabatt an:
-Admin 100 %, Mod 50 %, Translator 30 %, Partner 25 %, Turtle Plus 10 %.
-Der höchste Vorteil gilt einmalig für Eigenkäufe; Geschenke kosten den regulären
-Preis. Shells-Pakete bleiben eine gekennzeichnete Preisvorschau ohne Echtgeldkauf.
-Die Berechnung und Berechtigungsprüfung liegen ausschließlich in
-[Ocean](https://github.com/TurtleClient/Ocean-Rest/blob/master/docs/discounts.md).
-Die Vorschau mit synthetischem Mod-Konto ist unter
-[docs/screenshots/team-discounts.png](docs/screenshots/team-discounts.png) dokumentiert.
+Ocean verwaltet alle Preise und Berechtigungen: Admins und Mods bekommen
+Cosmetics kostenlos. Translator haben vier, Partner zwei freie neue Artikel pro
+UTC-Kalendermonat. Diese bleiben dauerhaft; ungenutzte Plätze verfallen.
+Jeder fehlende Bundle-Bestandteil zählt einzeln. Nach Verbrauch gelten normale
+Preise, mit aktivem Plus 10 % Rabatt. Geschenke übertragen keine Freiplätze.
+
+Partner können zusätzlich einen einmal einlösbaren Verlosungscode pro Monat
+erstellen; Admins ohne Monatslimit. Der Code vergibt ein öffentliches
+Einzel-Cosmetic an ein anderes Konto, unabhängig von persönlichen Freiplätzen.
+Codes erstellen, kopieren und einlösen geht im Shop. Stale kostenlose Auswahlen
+werden abgewiesen statt nachträglich kostenpflichtig zu werden.
+Shells-Pakete bleiben eine Preisvorschau ohne Echtgeldkauf.
+API-Vertrag und Regeln: [Ocean](https://github.com/TurtleClient/Ocean-Rest/blob/master/docs/discounts.md).
+Die [Oberflächen-Vorschau](docs/screenshots/team-discounts.png) verwendet ein synthetisches Konto.
 
 ## Anmeldung, Start und Updates
 

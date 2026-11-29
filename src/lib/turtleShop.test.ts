@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { addLine, bundleLine, cartSummary, categoryOf, displayName, filterEntries, giftLabel, giftable, lineOf, ownsItem, parseCart, priceOf, productOf, shopEntries, shopError, CART_LIMIT } from './turtleShop'
+import { addLine, bundleLine, cartSummary, categoryOf, displayName, filterEntries, giftLabel, giftable, lineOf, ownsItem, parseCart, priceOf, productOf, personalProduct, shopEntries, shopError, CART_LIMIT } from './turtleShop'
 import type { OceanItem, ShopInventory } from './turtleShop'
 
 const hash = (n: number) => n.toString(16).padStart(64, '0')
@@ -20,15 +20,23 @@ const inventory = (patch: Partial<ShopInventory> = {}): ShopInventory => ({
 })
 
 describe('prices and ownership follow Ocean', () => {
+  test('confirmed free selections use an explicit free-only request, while ordinary purchases keep their identity',()=>{
+    const perks={month:'2026-11',unlimited:false,monthly_limit:2,used:0,remaining:2,giveaway_limit:1,giveaway_remaining:1,choice_costs:{angel_halo:1},giveaway_products:[],giveaways:[]}
+    const inv=inventory({perks})
+    expect(personalProduct(inv,lineOf(halo)).kind).toBe('team_choice')
+    expect(personalProduct(inv,lineOf(wings)).kind).toBe('model')
+    expect(personalProduct(inventory(),lineOf(halo)).kind).toBe('model')
+  })
+
   test('personal prices are quoted by Ocean and discount metadata is never applied twice', () => {
     const inv = inventory({
-      discount: { cosmetics_percent: 50, shells_percent: 50, source: 'mod', personal_only: true },
-      catalog_prices: { 'model:angel_halo': 175 },
-      rewards: { daily_amount: 25, daily_streak: 0, daily_claimed: false, bundles: { angel_bundle: { price: 840, owned: false, ends_at: null } } },
+      discount: { cosmetics_percent: 10, shells_percent: 10, source: 'plus', personal_only: true },
+      catalog_prices: { 'model:angel_halo': 315 },
+      rewards: { daily_amount: 25, daily_streak: 0, daily_claimed: false, bundles: { angel_bundle: { price: 1512, owned: false, ends_at: null } } },
     })
-    expect(priceOf(inv, lineOf(halo))).toBe(175)
-    expect(cartSummary(inv, [lineOf(halo), bundleLine('angel_bundle')]).total).toBe(1015)
-    expect(priceOf({ ...inv, discount: { ...inv.discount!, cosmetics_percent: 100 } }, lineOf(halo))).toBe(175)
+    expect(priceOf(inv, lineOf(halo))).toBe(315)
+    expect(cartSummary(inv, [lineOf(halo), bundleLine('angel_bundle')]).total).toBe(1827)
+    expect(priceOf({ ...inv, discount: { ...inv.discount!, cosmetics_percent: 100 } }, lineOf(halo))).toBe(315)
     expect(giftable(lineOf({ ...halo, slot: 'name_tag' }))).toBe(false)
   })
   test('capes are priced by file, other items by kind and id', () => {

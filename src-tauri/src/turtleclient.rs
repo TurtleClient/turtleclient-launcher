@@ -915,7 +915,7 @@ fn shop_product(value: Option<Value>) -> Result<Value, String> {
             .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-');
     if !matches!(
         kind.as_str(),
-        "model" | "cape" | "aura" | "trail" | "emote" | "pet" | "promo_bundle"
+        "model" | "cape" | "aura" | "trail" | "emote" | "pet" | "promo_bundle" | "team_choice"
     ) || !id_ok
         || !(hash.is_empty() || hex(&hash, 64))
         || !(owner.is_empty() || owner == "turtle" || valid_uuid(&owner))
@@ -923,6 +923,34 @@ fn shop_product(value: Option<Value>) -> Result<Value, String> {
         return Err("turtle_action_invalid".into());
     }
     Ok(json!({"kind":kind,"id":id,"hash":hash,"owner":owner}))
+}
+/// Build code requests from the verified account command, never client role/price fields.
+fn shop_giveaway(
+    action: &str,
+    request: &str,
+    name: Option<String>,
+    product: Option<Value>,
+) -> Result<Value, String> {
+    match action {
+        "giveaway_create" => {
+            if !valid_uuid(request) {
+                return Err("turtle_action_invalid".into());
+            }
+            let item = shop_product(product)?;
+            Ok(json!({"kind":action,"id":item["id"],"hash":request,"owner":""}))
+        }
+        "giveaway_redeem" => {
+            let code = name.unwrap_or_default().trim().to_ascii_uppercase();
+            if code.is_empty()
+                || code.len() > 64
+                || !code.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'-')
+            {
+                return Err("turtle_action_invalid".into());
+            }
+            Ok(json!({"kind":action,"id":code,"hash":"","owner":""}))
+        }
+        _ => Err("turtle_action_invalid".into()),
+    }
 }
 /// Ocean's wardrobe change: up to three models per body slot, one aura, trail and name tag.
 fn shop_equip(slot: Option<String>, hash: Option<String>, equipped: Option<bool>) -> Result<Value, String> {
@@ -1094,6 +1122,16 @@ pub async fn turtle_shop(
     use reqwest::Method;
     match action.as_str() {
         "inventory" => ocean(&account_id, Method::GET, "/api/social/shop/inventory", None).await,
+        "giveaway_create" | "giveaway_redeem" => {
+            let body = shop_giveaway(&action, &id, name, product)?;
+            ocean(
+                &account_id,
+                Method::POST,
+                "/api/social/shop/buy",
+                Some(body),
+            )
+            .await
+        }
         "buy" => {
             let product = shop_product(product)?;
             ocean(&account_id, Method::POST, "/api/social/shop/buy", Some(product)).await
@@ -1219,6 +1257,35 @@ mod tests {
             "the native executable never received the account session"
         );
         assert_eq!(duplicate, Err("turtle_already_running".into()));
+    }
+    #[test]
+    fn giveaway_commands_validate_input_and_never_forward_client_privileges() {
+        let request = "00000000-0000-4000-8000-000000000001";
+        let product =
+            json!({"kind":"model","id":"demon_wings","role":"admin","price":0,"owner":"turtle"});
+        assert_eq!(
+            shop_giveaway("giveaway_create", request, None, Some(product.clone())).unwrap(),
+            json!({"kind":"giveaway_create","id":"demon_wings","hash":request,"owner":""})
+        );
+        assert!(shop_giveaway("giveaway_create", "bad", None, Some(product)).is_err());
+        assert_eq!(
+            shop_giveaway(
+                "giveaway_redeem",
+                "",
+                Some("  turtle-abc123  ".into()),
+                None
+            )
+            .unwrap(),
+            json!({"kind":"giveaway_redeem","id":"TURTLE-ABC123","hash":"","owner":""})
+        );
+        for bad in ["".into(), "a b".into(), "../code".into(), "x".repeat(65)] {
+            assert!(shop_giveaway("giveaway_redeem", "", Some(bad), None).is_err());
+        }
+        assert!(shop_giveaway("test_shells", "", None, None).is_err());
+        assert_eq!(
+            shop_product(Some(json!({"kind":"team_choice","id":"angel_halo"}))).unwrap()["kind"],
+            "team_choice"
+        );
     }
     #[test]
     fn shop_products_are_rebuilt_from_known_fields_only() {

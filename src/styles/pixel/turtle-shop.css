@@ -300,6 +300,18 @@
 }
 
 /* ---------- Gift message ---------- */
+.ts-perks { font-size: 14px; }
+.ts-perks > summary { cursor: pointer; font-weight: 800; padding: 6px 0; }
+.ts-perks-content { display: grid; gap: 14px; margin-top: 14px; }
+.ts-perks-content p { margin: 0; line-height: 1.5; }
+.ts-perks form { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+.ts-perks label { display: grid; gap: 8px; flex: 1 1 260px; min-width: 0; }
+.ts-perks input { width: 100%; min-width: 0; box-sizing: border-box; padding: 12px; border: 0; font: inherit; background: var(--m-inset); color: var(--m-fg); }
+.ts-perks input:focus-visible { outline: 2px solid var(--m-accent); outline-offset: -2px; }
+.ts-perks .ts-code { display: grid; gap: 10px; padding: 18px; }
+.ts-code code { overflow-wrap: anywhere; font-size: 14px; }
+.ts-code .btn { justify-self: start; }
+
 .ts-message { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; font-size: 13px; font-weight: 800; }
 .ts-message textarea {
   resize: none; padding: 8px 10px; border: 0; font: inherit; font-weight: 600; color: var(--m-fg);
