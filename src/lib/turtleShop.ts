@@ -195,7 +195,7 @@ export function isOwned(inv: ShopInventory, line: CartLine): boolean {
   return line.bundle ? !!inv.rewards?.bundles?.[line.id]?.owned : ownsItem(inv.items, line)
 }
 
-export const giftable = (line: CartLine) => !line.bundle && GIFT_KINDS.has(line.kind)
+export const giftable = (line: CartLine) => !line.bundle && line.slot !== 'name_tag' && GIFT_KINDS.has(line.kind)
 
 /** The client's catalogue, in its order: models by body slot, then the other kinds. */
 export const TURTLE_CATEGORIES = ['head', 'back', 'torso', 'shoulder', 'cape', 'name_tag', 'aura', 'trail', 'pet', 'emote', 'bundle'] as const

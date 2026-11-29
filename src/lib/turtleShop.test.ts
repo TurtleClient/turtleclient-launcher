@@ -29,6 +29,7 @@ describe('prices and ownership follow Ocean', () => {
     expect(priceOf(inv, lineOf(halo))).toBe(175)
     expect(cartSummary(inv, [lineOf(halo), bundleLine('angel_bundle')]).total).toBe(1015)
     expect(priceOf({ ...inv, discount: { ...inv.discount!, cosmetics_percent: 100 } }, lineOf(halo))).toBe(175)
+    expect(giftable(lineOf({ ...halo, slot: 'name_tag' }))).toBe(false)
   })
   test('capes are priced by file, other items by kind and id', () => {
     expect(priceOf(inventory(), lineOf(cape))).toBe(250)
