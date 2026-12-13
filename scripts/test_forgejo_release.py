@@ -81,20 +81,29 @@ class ReleaseTests(unittest.TestCase):
         def download(request, timeout):
             requests.append(request)
             return io.BytesIO(b'ZIP')
-        with tempfile.TemporaryDirectory() as folder, patch.object(sys, 'argv', ['release', 'download', '--tag', 'v1', '--directory', folder]), patch.object(release, 'ReleaseApi', return_value=api), patch.object(api, 'request', return_value=dict(draft=False, assets=[asset])), patch.object(release, 'urlopen', side_effect=download):
+        with tempfile.TemporaryDirectory() as folder, patch.dict(os.environ, FORGEJO_DOWNLOAD_TOKEN='download-fixture'), patch.object(sys, 'argv', ['release', 'download', '--tag', 'v1', '--directory', folder]), patch.object(release, 'ReleaseApi', return_value=api), patch.object(api, 'request', return_value=dict(draft=False, assets=[asset])), patch.object(release, 'urlopen', side_effect=download):
             release.main()
             self.assertEqual(Path(folder, 'client.zip').read_bytes(), b'ZIP')
         self.assertEqual(requests[0].full_url, 'https://git.roguepawn.studio/Turtle/private/attachments/' + asset['uuid'])
-        self.assertEqual(requests[0].get_header('Authorization'), 'token fixture')
+        self.assertEqual(requests[0].get_header('Authorization'), 'token download-fixture')
 
     def test_attachment_path_traversal_is_rejected_before_download(self):
         with patch.dict(os.environ, FORGEJO_TOKEN='fixture'):
             api = release.ReleaseApi('Turtle/private')
         asset = dict(name='client.zip', size=3, uuid='../../other')
-        with tempfile.TemporaryDirectory() as folder, patch.object(sys, 'argv', ['release', 'download', '--tag', 'v1', '--directory', folder]), patch.object(release, 'ReleaseApi', return_value=api), patch.object(api, 'request', return_value=dict(draft=False, assets=[asset])), patch.object(release, 'urlopen') as download:
+        with tempfile.TemporaryDirectory() as folder, patch.dict(os.environ, FORGEJO_DOWNLOAD_TOKEN='download-fixture'), patch.object(sys, 'argv', ['release', 'download', '--tag', 'v1', '--directory', folder]), patch.object(release, 'ReleaseApi', return_value=api), patch.object(api, 'request', return_value=dict(draft=False, assets=[asset])), patch.object(release, 'urlopen') as download:
             with self.assertRaisesRegex(ValueError, 'Invalid attachment UUID'):
                 release.main()
             download.assert_not_called()
+
+    def test_missing_download_credential_stops_before_request_or_file_write(self):
+        with patch.dict(os.environ, FORGEJO_TOKEN='fixture'):
+            api = release.ReleaseApi('Turtle/private')
+        with tempfile.TemporaryDirectory() as folder, patch.dict(os.environ, FORGEJO_DOWNLOAD_TOKEN=''), patch.object(sys, 'argv', ['release', 'download', '--tag', 'v1', '--directory', folder]), patch.object(release, 'ReleaseApi', return_value=api), patch.object(api, 'request') as request:
+            with self.assertRaisesRegex(ValueError, 'RELEASE_DOWNLOAD_TOKEN'):
+                release.main()
+            request.assert_not_called()
+            self.assertEqual(list(Path(folder).iterdir()), [])
 
 
 if __name__ == '__main__':
