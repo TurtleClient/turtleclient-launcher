@@ -167,8 +167,11 @@ def main():
         for asset in release["assets"]:
             name = asset["name"]
             require(Path(name).name == name and "/" not in name and "\\" not in name, "Unsafe release filename")
-            require(urlsplit(asset["browser_download_url"]).netloc == "git.roguepawn.studio", "Foreign release download origin")
-            request = Request(asset["browser_download_url"], headers={"Authorization": "token " + api.token})
+            uuid = asset.get("uuid", "")
+            require(re.fullmatch(r"[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}", uuid), "Invalid attachment UUID")
+            # The automatic job token needs the repository-scoped attachment route.
+            download_url = f"{SERVER}/{api.repository}/attachments/{uuid}"
+            request = Request(download_url, headers={"Authorization": "token " + api.token})
             with urlopen(request, timeout=600) as response, (args.directory / name).open("wb") as output:
                 while chunk := response.read(1024 * 1024):
                     output.write(chunk)
