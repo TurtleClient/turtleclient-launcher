@@ -1,7 +1,9 @@
 import base64
 import importlib.util
+import io
 import os
 from pathlib import Path
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -69,6 +71,30 @@ class ReleaseTests(unittest.TestCase):
         request = release.Request('https://git.roguepawn.studio/asset', headers={'Authorization': 'token fixture'})
         with self.assertRaisesRegex(ValueError, 'another host'):
             release.SameHostRedirect().redirect_request(request, None, 302, 'redirect', {}, 'https://example.org/asset')
+
+    def test_private_asset_download_uses_repository_scoped_authentication(self):
+        with patch.dict(os.environ, FORGEJO_TOKEN='fixture'):
+            api = release.ReleaseApi('Turtle/private')
+        asset = dict(name='client.zip', size=3, uuid='20e58b68-71c7-4ed9-9f29-1380433be0da',
+                     browser_download_url='https://example.org/untrusted')
+        requests = []
+        def download(request, timeout):
+            requests.append(request)
+            return io.BytesIO(b'ZIP')
+        with tempfile.TemporaryDirectory() as folder, patch.object(sys, 'argv', ['release', 'download', '--tag', 'v1', '--directory', folder]), patch.object(release, 'ReleaseApi', return_value=api), patch.object(api, 'request', return_value=dict(draft=False, assets=[asset])), patch.object(release, 'urlopen', side_effect=download):
+            release.main()
+            self.assertEqual(Path(folder, 'client.zip').read_bytes(), b'ZIP')
+        self.assertEqual(requests[0].full_url, 'https://git.roguepawn.studio/Turtle/private/attachments/' + asset['uuid'])
+        self.assertEqual(requests[0].get_header('Authorization'), 'token fixture')
+
+    def test_attachment_path_traversal_is_rejected_before_download(self):
+        with patch.dict(os.environ, FORGEJO_TOKEN='fixture'):
+            api = release.ReleaseApi('Turtle/private')
+        asset = dict(name='client.zip', size=3, uuid='../../other')
+        with tempfile.TemporaryDirectory() as folder, patch.object(sys, 'argv', ['release', 'download', '--tag', 'v1', '--directory', folder]), patch.object(release, 'ReleaseApi', return_value=api), patch.object(api, 'request', return_value=dict(draft=False, assets=[asset])), patch.object(release, 'urlopen') as download:
+            with self.assertRaisesRegex(ValueError, 'Invalid attachment UUID'):
+                release.main()
+            download.assert_not_called()
 
 
 if __name__ == '__main__':
