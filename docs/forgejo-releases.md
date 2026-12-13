@@ -15,11 +15,15 @@ endpoint. Installed launchers and bootstrap versions validate that download
 origin. This compatibility copy uses one Forgejo build and preserves the
 existing signing identity. No GitHub build runs are needed.
 
-Register a trusted Windows runner labeled `windows-latest`, with Python, Git,
-MSVC Build Tools and the Tauri Windows prerequisites. The workflow installs its
-Rust and Bun toolchain. Configure the existing `TAURI_SIGNING_PRIVATE_KEY` in
-the Forgejo repository. `GITHUB_RELEASE_TOKEN` provides access to the
-compatibility release in `TurtleClient/turtleclient-launcher`.
+The trusted Windows runner `Turtle-Windows-B` is labeled `windows-latest`.
+It loads `B:/Turtle-Runners/Initialize-TurtleRunner.ps1` for portable MSVC,
+Windows SDK, Rust, Bun and PowerShell, with caches and temporary data on B.
+Existing Python, Git and the Tauri Windows prerequisites are required. The
+computer must be running to execute jobs. The existing
+`TAURI_SIGNING_PRIVATE_KEY` has been securely transferred to Forgejo.
+`UPDATER_COMPAT_TOKEN` provides access to the compatibility release in
+`TurtleClient/turtleclient-launcher` and is exposed to the helper as
+`GITHUB_RELEASE_TOKEN` only during publication.
 
 Forgejo stores uploaded files in a draft before publication. Source versions
 must exceed the published launcher version and fit Windows version fields.
