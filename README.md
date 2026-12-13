@@ -65,7 +65,9 @@ stehen in `src-tauri/account-provider.json`. Die Microsoft-Zustimmungsseite kann
 Horizon als Anbieter dieses mitgelieferten Helfers anzeigen. Die eigene direkte
 Microsoft-Anmeldung ist unter [docs/microsoft-login.md](docs/microsoft-login.md) erklärt.
 
-Signierte Launcher-Updates kommen aus den GitHub Releases dieses Repositories.
+Build und Signierung laufen auf Forgejo. Die signierten Dateien werden dort und
+als Kompatibilitätskopie in den GitHub Releases dieses Repositories veröffentlicht.
+Die [Release-Anleitung](docs/forgejo-releases.md) beschreibt Runner und Schlüssel.
 Vor dem Spielstart wird der signierte native Client-Kanal geprüft. Spiel-Build und
 VPS-Veröffentlichung gehören ausschließlich zum Client-Repository:
 [docs/native-client-updates.md](docs/native-client-updates.md).
