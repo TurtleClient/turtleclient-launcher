@@ -7,8 +7,10 @@ on:
         type: string
         required: true
 env:
-  FORGEJO_TOKEN: ${{ forgejo.token }}
-  FORGEJO_REPOSITORY: ${{ forgejo.repository }}
+  GIT_CONFIG_COUNT: '0'
+  TURTLE_RUNNER_ROOT: B:/Turtle-Runners
+  FORGEJO_TOKEN: ${{ github.token }}
+  FORGEJO_REPOSITORY: ${{ github.repository }}
 permissions:
   contents: write
 concurrency:
@@ -18,26 +20,17 @@ jobs:
   release:
     runs-on: windows-latest
     timeout-minutes: 90
+    defaults:
+      run:
+        shell: pwsh
     steps:
       - uses: https://code.forgejo.org/actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: https://github.com/oven-sh/setup-bun@v2
-        with:
-          bun-version: 1.4.4
-      - name: Install Rust
-        run: rustup toolchain install stable --profile minimal --component clippy --component rustfmt
-      - uses: https://github.com/actions/cache@v4
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            src-tauri/target
-            installer/bootstrap/target
-          key: windows-release-${{ hashFiles('src-tauri/Cargo.lock', 'installer/bootstrap/Cargo.lock') }}-${{ github.sha }}
-          restore-keys: |
-            windows-release-${{ hashFiles('src-tauri/Cargo.lock', 'installer/bootstrap/Cargo.lock') }}-
-            windows-release-${{ hashFiles('src-tauri/Cargo.lock') }}-
+      - name: Initialize portable tools and isolated data on B
+        run: . (Join-Path $env:TURTLE_RUNNER_ROOT 'Initialize-TurtleRunner.ps1')
+      - name: Install Rust verification components
+        run: rustup component add clippy rustfmt
       - run: bun install --frozen-lockfile
       - name: Bundle the verified Microsoft sign-in provider
         run: |
