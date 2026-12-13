@@ -161,6 +161,9 @@ def main():
         config["version"] = args.version
         config_path.write_text(json.dumps(config, indent=2) + "\n")
     elif args.command == "download":
+        download_token = os.environ.get("FORGEJO_DOWNLOAD_TOKEN", "")
+        require(download_token and not any(character.isspace() for character in download_token),
+                "Private attachment downloads require a valid RELEASE_DOWNLOAD_TOKEN secret")
         release = api.request(f"/repos/{api.repository}/releases/tags/{quote(args.tag, safe='')}")
         require(not release["draft"], "Cannot deploy an unpublished draft")
         args.directory.mkdir(parents=True, exist_ok=True)
@@ -169,9 +172,9 @@ def main():
             require(Path(name).name == name and "/" not in name and "\\" not in name, "Unsafe release filename")
             uuid = asset.get("uuid", "")
             require(re.fullmatch(r"[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}", uuid), "Invalid attachment UUID")
-            # The automatic job token needs the repository-scoped attachment route.
+            # Forgejo's automatic job token cannot authenticate web attachments.
             download_url = f"{SERVER}/{api.repository}/attachments/{uuid}"
-            request = Request(download_url, headers={"Authorization": "token " + api.token})
+            request = Request(download_url, headers={"Authorization": "token " + download_token})
             with urlopen(request, timeout=600) as response, (args.directory / name).open("wb") as output:
                 while chunk := response.read(1024 * 1024):
                     output.write(chunk)
