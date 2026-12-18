@@ -3,9 +3,13 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Increasing version with an existing vVERSION source tag on GitHub
+        description: New version for publication. Build checks use the checked-out version.
         type: string
-        required: true
+        required: false
+      dry_run:
+        description: Build, sign and verify without publishing
+        type: boolean
+        default: true
 env:
   GIT_CONFIG_COUNT: '0'
   TURTLE_RUNNER_ROOT: B:/Turtle-Runners
@@ -39,14 +43,23 @@ jobs:
           pwsh -NoProfile -File scripts/prepare-resources.ps1
       - name: Verify updater and connection behavior
         run: bun scripts/test.mjs updater.test updatePolicy.test remoteUi.test friendsConnection.test turtle-release.test onboarding.test turtleGeometry.test turtleTag.test turtleWardrobeRules.test minecraftSkinCache.test textureSource.test lobbyLook.test deviceTier.test gpuLite.test slowLite.test serviceLoginError.test turtleSettings.test turtlePlaytime.test
-      - name: Set monotonically increasing release version
+      - name: Select build mode and release version
         id: version
         env:
           RELEASE_VERSION: ${{ inputs.version }}
+          DRY_RUN: ${{ inputs.dry_run }}
         run: |
-          python scripts/forgejo_release.py prepare-launcher --version $env:RELEASE_VERSION
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          "version=$env:RELEASE_VERSION" | Add-Content -LiteralPath $env:GITHUB_OUTPUT
+          $publish = $env:DRY_RUN -eq 'false'
+          if ($publish) {
+            if (!$env:RELEASE_VERSION) { throw 'Enter the new version before publishing.' }
+            python scripts/forgejo_release.py prepare-launcher --version $env:RELEASE_VERSION
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            $version = $env:RELEASE_VERSION
+          } else {
+            $version = [string](Get-Content -LiteralPath src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
+            if ($version -notmatch '^[0-9]+\.[0-9]+\.[0-9]+$') { throw 'Invalid source launcher version.' }
+          }
+          "version=$version", "publish=$($publish.ToString().ToLowerInvariant())" | Add-Content -LiteralPath $env:GITHUB_OUTPUT
       - name: Verify and build the native Turtle bootstrap
         run: |
           cargo fmt --manifest-path installer/bootstrap/Cargo.toml --check
@@ -89,7 +102,19 @@ jobs:
         run: cargo test --manifest-path src-tauri/Cargo.toml --release --features tauri/custom-protocol --locked --lib turtleclient::config_store::tests
       - name: Verify bundled sign-in and account handoff
         run: cargo test --manifest-path src-tauri/Cargo.toml --release --features tauri/custom-protocol --locked --lib engine::accounts::horizon::tests
+      - uses: https://code.forgejo.org/actions/upload-artifact@v3
+        with:
+          name: TurtleClient-launcher-${{ steps.version.outputs.version }}-windows-x64
+          path: |
+            installer/dist/TurtleClient-Setup.exe
+            installer/dist/TurtleClient-Setup.exe.sig
+            installer/dist/TurtleClient-Setup.exe.sha256
+            src-tauri/target/release/bundle/nsis/*.exe
+            src-tauri/target/release/bundle/nsis/*.sig
+          if-no-files-found: error
+          retention-days: 7
       - name: Publish the signed update on Forgejo and the existing updater endpoint
+        if: steps.version.outputs.publish == 'true'
         env:
           GITHUB_RELEASE_TOKEN: ${{ secrets.UPDATER_COMPAT_TOKEN }}
           RELEASE_VERSION: ${{ steps.version.outputs.version }}

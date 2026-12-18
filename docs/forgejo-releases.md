@@ -3,11 +3,14 @@
 GitHub remains the primary push destination. Forgejo pulls its branches and
 tags every 15 minutes. GitHub Actions are disabled. One manual workflow under
 `.forgejo/workflows/launcher-release.yml` builds the Windows launcher, tests the
-updater and runtime settings, signs the bootstrap and installer, and publishes
-the release.
+updater and runtime settings, and signs the bootstrap and installer. Its default
+is a build check without publication. The check uses the version in the checked
+out source and retains the signed installers as workflow artifacts for seven
+days.
 
 Create the increasing `vVERSION` tag on GitHub, let Forgejo synchronize it and
-start the workflow with the same version on that source commit. A matching
+start the workflow with the same version on that source commit and disable
+`dry_run`. A matching
 source tag is required because a pull mirror removes tags absent from GitHub.
 
 The same signed files are also uploaded to the existing GitHub Releases
