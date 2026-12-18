@@ -79,8 +79,7 @@ jobs:
         run: |
           bun run tauri signer sign installer/dist/TurtleClient-Setup.exe
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $verification = Start-Process -FilePath installer/dist/TurtleClient-Setup.exe -ArgumentList '--verify-file installer/dist/TurtleClient-Setup.exe installer/dist/TurtleClient-Setup.exe.sig' -Wait -PassThru -WindowStyle Hidden
-          if ($verification.ExitCode -ne 0) { throw 'The bootstrap signature did not verify with the pinned release key.' }
+          ./scripts/verify-installer.ps1 -File installer/dist/TurtleClient-Setup.exe
           $hash = (Get-FileHash installer/dist/TurtleClient-Setup.exe -Algorithm SHA256).Hash.ToLowerInvariant()
           "$hash  TurtleClient-Setup.exe" | Set-Content -Encoding ascii installer/dist/TurtleClient-Setup.exe.sha256
       - name: Build the signed Windows installer
@@ -92,8 +91,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $installer = @(Get-ChildItem src-tauri/target/release/bundle/nsis -Filter '*.exe')
           if ($installer.Count -ne 1) { throw 'Expected one NSIS installer.' }
-          $verification = Start-Process -FilePath installer/dist/TurtleClient-Setup.exe -ArgumentList @('--verify-file', $installer[0].FullName, ($installer[0].FullName + '.sig')) -Wait -PassThru -WindowStyle Hidden
-          if ($verification.ExitCode -ne 0) { throw 'The updater installer signature did not verify.' }
+          ./scripts/verify-installer.ps1 -File $installer[0].FullName
       - name: Verify native client update installation
         run: cargo test --manifest-path src-tauri/Cargo.toml --release --features tauri/custom-protocol --locked --lib turtleclient::update::tests
       - name: Verify automatic Minecraft preparation
