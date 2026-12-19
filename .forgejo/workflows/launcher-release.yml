@@ -15,8 +15,6 @@ env:
   TURTLE_RUNNER_ROOT: B:/Turtle-Runners
   FORGEJO_TOKEN: ${{ github.token }}
   FORGEJO_REPOSITORY: ${{ github.repository }}
-permissions:
-  contents: write
 concurrency:
   group: turtleclient-windows-release
   cancel-in-progress: false
