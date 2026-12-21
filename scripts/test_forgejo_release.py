@@ -56,6 +56,37 @@ class ReleaseTests(unittest.TestCase):
             self.assertEqual(api.tag('v2.3.27')['commit']['id'], 'source')
         self.assertIn('/git/ref/tags/', calls[0])
 
+    def test_nsis_upload_and_manifest_use_the_same_download_name(self):
+        signature = base64.b64encode(b'untrusted comment: fixture\nkey\ntrusted comment: fixture\nsig').decode()
+        with tempfile.TemporaryDirectory() as folder, patch.dict(os.environ, GITHUB_RELEASE_TOKEN='fixture', FORGEJO_TOKEN='fixture'):
+            installer = Path(folder, 'TurtleClient Launcher_2.3.27_x64-setup.exe')
+            installer.write_bytes(b'fixture')
+            filename = 'TurtleClient.Launcher_2.3.27_x64-setup.exe'
+            manifest = release.update_manifest('2.3.27', installer, signature)
+            self.assertTrue(manifest['platforms']['windows-x86_64']['url'].endswith('/' + filename))
+            self.assertEqual(release.asset_name(Path(str(installer) + '.sig')), filename + '.sig')
+            for github in (True, False):
+                api = release.ReleaseApi('Turtle/launcher', github=github)
+                with self.subTest(github=github), patch.object(release.http.client, 'HTTPSConnection') as connect:
+                    conn = connect.return_value
+                    response = conn.getresponse.return_value
+                    response.status = 201
+                    response.read.return_value = release.json.dumps({'name': filename, 'size': 7}).encode()
+                    api.upload(42, installer)
+                    self.assertTrue(conn.putrequest.call_args.args[1].endswith('/assets?name=' + filename))
+                    response.read.return_value = b'{"name":"different.exe","size":7}'
+                    with self.assertRaisesRegex(ValueError, 'Unexpected release asset name'):
+                        api.upload(42, installer)
+
+    def test_normalized_name_collision_fails_before_upload(self):
+        with patch.dict(os.environ, FORGEJO_TOKEN='fixture'):
+            api = release.ReleaseApi('Turtle/launcher')
+        draft = dict(id=42, draft=True, assets=[])
+        with patch.object(api, 'tag'), patch.object(api, 'request', return_value=draft), patch.object(api, 'upload') as upload:
+            with self.assertRaisesRegex(ValueError, 'Duplicate'):
+                api.publish('v1', 'version', [Path('name one.exe'), Path('name.one.exe')], '')
+            upload.assert_not_called()
+
     def test_updater_keeps_the_installed_bootstraps_signed_download_origin(self):
         signature = base64.b64encode(b'untrusted comment: fixture\nkey\ntrusted comment: fixture\nsig').decode()
         with tempfile.TemporaryDirectory() as folder:
