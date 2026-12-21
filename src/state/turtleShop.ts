@@ -128,7 +128,7 @@ export function watchTurtleShop() {
 }
 
 /**
- * Wear or take off an owned model, aura or trail. Body slots hold up to three models;
+ * Wear or take off an owned model, aura or trail. Body slots support layered models;
  * aura, trail and name tag one each (Ocean replaces the previous one).
  */
 export async function wearShopItem(slot: string, hash: string | null, equipped?: boolean): Promise<string> {
@@ -139,7 +139,7 @@ export async function wearShopItem(slot: string, hash: string | null, equipped?:
     if (current === generation) await refreshShop()
     return ''
   } catch (e) {
-    return String(e).includes('turtle_http_409') ? 'Turtle: at most three items can be worn on one body part.' : shopError(e)
+    return shopError(e)
   } finally {
     if (current === generation) useTurtleShop.setState({ busy: null })
   }
