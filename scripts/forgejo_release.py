@@ -31,6 +31,12 @@ def require(condition, message):
         raise ValueError(message)
 
 
+def asset_name(file):
+    # GitHub replaces spaces in NSIS filenames with dots. Use that spelling
+    # for both uploads, the matching signature and the updater URL.
+    return file.name.replace(" ", ".")
+
+
 class ReleaseApi:
     def __init__(self, repository, github=False):
         require(re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository), "Invalid repository")
@@ -58,7 +64,8 @@ class ReleaseApi:
         require(file.is_file() and file.stat().st_size > 0, f"Missing or empty asset {file.name}")
         host = "uploads.github.com" if self.github else "git.roguepawn.studio"
         prefix = "/repos/" if self.github else "/api/v1/repos/"
-        path = f"{prefix}{self.repository}/releases/{release_id}/assets?name={quote(file.name, safe='')}"
+        name = asset_name(file)
+        path = f"{prefix}{self.repository}/releases/{release_id}/assets?name={quote(name, safe='')}"
         connection = http.client.HTTPSConnection(host, timeout=600)
         try:
             connection.putrequest("POST", path)
@@ -74,6 +81,7 @@ class ReleaseApi:
             raw = response.read()
             require(response.status == 201, f"Asset upload returned HTTP {response.status} for {file.name}")
             uploaded = json.loads(raw)
+            require(uploaded.get("name") == name, f"Unexpected release asset name for {name}")
             require(uploaded["size"] == file.stat().st_size, f"Uploaded asset size differs for {file.name}")
         finally:
             connection.close()
@@ -94,9 +102,12 @@ class ReleaseApi:
         require(not existing or existing.get("draft"), "This release is already public and immutable")
         release = existing or self.request(root, "POST", dict(tag_name=tag, name=title, body=notes,
                                                              draft=True, prerelease=prerelease))
+        names = [asset_name(file) for file in files]
+        require(len(set(names)) == len(names), "Duplicate release asset names")
+        existing_names = {asset["name"] for asset in release.get("assets", [])}
+        for name in names:
+            require(name not in existing_names, f"Draft already contains {name}, inspect it before rerunning")
         for file in files:
-            old = [asset for asset in release.get("assets", []) if asset["name"] == file.name]
-            require(not old, f"Draft already contains {file.name}, inspect it before rerunning")
             self.upload(release["id"], file)
         self.request(root + f"/{release['id']}", "PATCH", dict(draft=hold, prerelease=prerelease))
 
@@ -120,7 +131,7 @@ def update_manifest(version, installer, signature):
     require(decoded.startswith("untrusted comment:") and "\ntrusted comment:" in decoded, "Invalid updater signature format")
     # Existing bootstrap versions validate this exact GitHub origin. One build is
     # also uploaded there so installed launchers retain their update path.
-    url = f"https://github.com/TurtleClient/turtleclient-launcher/releases/download/v{version}/{quote(installer.name)}"
+    url = f"https://github.com/TurtleClient/turtleclient-launcher/releases/download/v{version}/{quote(asset_name(installer))}"
     return dict(version=version, notes="TurtleClient Launcher", critical=True,
                 pub_date=datetime.datetime.now(datetime.timezone.utc).isoformat(),
                 platforms={"windows-x86_64": dict(url=url, signature=signature)})
