@@ -1,3 +1,5 @@
+import { collections } from './turtleCollections'
+
 /**
  * Turtle shop data from Ocean (`/api/social/shop/inventory`). Pure helpers only:
  * prices, ownership, cart totals and filters follow Ocean's own rules so the
@@ -135,6 +137,14 @@ export const TURTLE_BUNDLES: Record<string, { models: [string, string]; aura: st
   angel_bundle: { models: ['angel_wings', 'angel_halo'], aura: 'angel_aura', trail: 'angel_trail', emote: 'angel_ascension' },
   husky_bundle: { models: ['husky_tail', 'husky_ears'], aura: 'husky_aura', trail: 'husky_trail', emote: 'husky_howl' },
 }
+for (const { id, emote } of collections) {
+  TURTLE_BUNDLES[id + '_bundle'] = {
+    models: [id + '_back', id + '_head'],
+    aura: id + '_aura',
+    trail: id + '_trail',
+    emote,
+  }
+}
 const STOCK_NAMES: Record<string, string> = {
   demon_aura: 'Infernal Aura',
   angel_aura: 'Celestial Aura',
@@ -148,16 +158,21 @@ const STOCK_NAMES: Record<string, string> = {
 }
 
 /** Every part of a bundle, with catalog data where the shop lists the part on its own. */
-export function bundleParts(inv: ShopInventory | null, id: string): CartLine[] {
+export function bundleParts(inv: ShopInventory | null, id: string, models: readonly Omit<OceanItem, 'kind'>[] = []): CartLine[] {
   const bundle = TURTLE_BUNDLES[id]
   if (!bundle) return []
   const listed = (kind: string, part: string) => inv?.catalog_items.find(item => item.kind === kind && item.id === part) || inv?.items.find(item => item.kind === kind && item.id === part)
   const part = (kind: string, slot: string, partId: string, rarity: string): CartLine => {
     const known = listed(kind, partId)
+    if (kind === 'model') {
+      // Bundle-only pieces do not have a standalone inventory row before purchase.
+      const current = models.find(m => m.id === partId && m.owner === 'turtle' && m.hash)
+      if (current) return lineOf({ ...current, kind, rarity: current.rarity ?? known?.rarity ?? rarity })
+    }
     return known ? lineOf(known) : { key: lineKey({ kind, id: partId, hash: '' }), kind, id: partId, hash: '', owner: 'turtle', name: STOCK_NAMES[partId] || displayName('', partId), slot, rarity }
   }
   return [
-    ...bundle.models.map(model => part('model', '', model, 'epic')).map(line => (line.slot ? line : { ...line, slot: line.id.endsWith('wings') || line.id.endsWith('tail') ? 'back' : 'head' })),
+    ...bundle.models.map((model, i) => part('model', i === 0 ? 'back' : 'head', model, 'epic')),
     part('aura', 'aura', bundle.aura, 'epic'),
     part('trail', 'trail', bundle.trail, 'epic'),
     part('emote', 'emote', bundle.emote, 'legendary'),

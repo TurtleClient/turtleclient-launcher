@@ -3,6 +3,7 @@ import { intlTag, useT } from '../../../i18n'
 import { backdropClose } from '../../../lib/dismiss'
 import { bundleParts, giftable, isOwned } from '../../../lib/turtleShop'
 import type { CartLine, ShopEntry, ShopInventory } from '../../../lib/turtleShop'
+import { loadWardrobeCatalog, useTurtleWardrobe } from '../../../state/turtleWardrobe'
 import { setScreen } from '../../../state/ui'
 import { Icon } from '../../Icon'
 import { Shells } from './ShellIcon'
@@ -29,7 +30,11 @@ export function PreviewDialog({ entry, inventory, inCart, onCart, onBuyNow, onGi
   const kind = useKindLabel()
   const rarity = useRarityLabel()
   const locale = intlTag()
-  const parts = entry.bundle ? bundleParts(inventory, entry.id) : []
+  const models = useTurtleWardrobe(s => s.catalog?.models)
+  useEffect(() => {
+    if (entry.bundle && !models) void loadWardrobeCatalog()
+  }, [entry.bundle, models])
+  const parts = entry.bundle ? bundleParts(inventory, entry.id, models) : []
   const [focus, setFocus] = useState<string>('all')
   useEffect(() => setFocus('all'), [entry.key])
   useEffect(() => {

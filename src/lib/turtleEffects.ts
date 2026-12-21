@@ -8,6 +8,7 @@
  */
 import { BufferAttribute, BufferGeometry, Color, DoubleSide, Group, Mesh, MeshBasicMaterial, NearestFilter, Quaternion, SRGBColorSpace, Texture, Vector3 } from 'three'
 import type { Camera } from 'three'
+import { collectionMarks, collections } from './turtleCollections'
 
 export interface TurtleEffect {
   object: Group
@@ -18,8 +19,8 @@ export interface TurtleEffect {
 
 /* ---------- Catalogue, as in horizon-cosmetics::turtle_catalog ---------- */
 
-const AURAS = ['rain_aura', 'money_aura', 'plus_aurora', 'plus_stardust', 'demon_aura', 'angel_aura', 'husky_aura']
-const TRAILS = ['demon_trail', 'angel_trail', 'husky_trail']
+const AURAS = ['rain_aura', 'money_aura', 'plus_aurora', 'plus_stardust', 'demon_aura', 'angel_aura', 'husky_aura', ...collections.map(c => c.id + '_aura')]
+const TRAILS = ['demon_trail', 'angel_trail', 'husky_trail', ...collections.map(c => c.id + '_trail')]
 const INFERNO = 4
 const CELESTIAL = 5
 const SNOW_TRAIL = 6
@@ -210,9 +211,34 @@ function effect(build: (time: number, right: Vector3, up: Vector3, sink: QuadSin
 const fract = (n: number) => n - Math.floor(n)
 const TAU = Math.PI * 2
 
+// Each 12px silhouette sits on a 16px tile with a transparent border.
+let collectionCanvas: HTMLCanvasElement | undefined
+async function collectionSheet(): Promise<HTMLCanvasElement> {
+  if (collectionCanvas) return collectionCanvas
+  const sheet = document.createElement('canvas')
+  sheet.width = 64
+  sheet.height = 32
+  const ctx = sheet.getContext('2d')!
+  collectionMarks.forEach((rows, tile) => rows.forEach((bits, y) => {
+    for (let x = 0; x < 12; x++) {
+      if (!(bits & (1 << (11 - x)))) continue
+      const light = 255 - y * 5 - x * 2
+      ctx.fillStyle = 'rgb(' + light + ',' + light + ',' + light + ')'
+      ctx.fillRect((tile % 4) * 16 + 2 + x, Math.floor(tile / 4) * 16 + 2 + y, 1, 1)
+    }
+  }))
+  return (collectionCanvas = sheet)
+}
+
+function collectionUV(tile: number): [number, number, number, number] {
+  const x = (tile % 4) * 16
+  const y = Math.floor(tile / 4) * 16
+  return [(x + 0.5) / 64, (y + 0.5) / 32, (x + 15.5) / 64, (y + 15.5) / 32]
+}
+
 function auraBuild(style: number) {
   const inferno = style === INFERNO
-  const [columns, rows, tileHeight] = inferno ? [5, 1, 24] : [3, 2, 16]
+  const [columns, rows, tileHeight] = style >= 7 ? [4, 2, 16] : inferno ? [5, 1, 24] : [3, 2, 16]
   const offset = new Vector3()
   const x = new Vector3()
   const y = new Vector3()
@@ -232,7 +258,33 @@ function auraBuild(style: number) {
       sink.quad(offset.set(...at), x, y, uv, rgb, a)
     }
     const faded = (opacity: number, color: number) => ((Math.round(Math.max(0, Math.min(1, opacity)) * 255) << 24) >>> 0) | color
-    if (style === 0) {
+    if (style >= 7) {
+      const theme = style - 7
+      const { primary, highlight } = collections[theme]
+      for (let i = 0; i < 18; i++) {
+        const age = fract(time * 0.32 + i * 0.381)
+        const angle = i * 2.39996 + time * 0.62
+        const sign = i % 4 < 2 ? 1 : -1
+        const a = angle + time * 0.6
+        // Polar angle, radius, elevation, sprite size and roll in client units.
+        let orbit: [number, number, number, number, number]
+        switch (theme) {
+          case 0: orbit = [angle, 0.66 + 0.12 * Math.sin(time * 2 + i), age * 1.8, 0.12 + age * 0.12, angle * 0.18]; break
+          case 1: orbit = [angle * sign, 0.75, 0.68 + 0.46 * Math.sin(angle) * sign, 0.21, sign * time * 1.4]; break
+          case 2: orbit = [a, 0.78, 0.43 + 0.28 * Math.sin(2 * a + time) + 0.6 * age, 0.22 + 0.055 * Math.sin(time * 6 + i), 0.18 * Math.sin(a)]; break
+          case 3: orbit = [angle - age * 2, 0.65 + age * 0.28, 1.82 - age * 1.69, 0.11 + 0.15 * age, -angle * 0.35]; break
+          case 4: orbit = [angle + time, 0.71, 0.18 + 1.35 * age, 0.17 + 0.055 * Math.sin(time * 10 + i), 0.42 * Math.sin(angle)]; break
+          case 5: orbit = [angle, 0.86, 0.99 + 0.67 * Math.cos(angle), 0.19, angle * 0.6]; break
+          default: orbit = [angle, 0.53 + 0.3 * age, 0.06 + age ** 2 * 1.14, 0.15 + 0.035 * Math.cos(angle * 2), 0.45 * Math.sin(angle)]
+        }
+        const [theta, radius, height, scale, roll] = orbit
+        const spark = i % 2 === 1
+        const size = spark ? scale * 0.55 : scale
+        const [r, g, b] = spark ? highlight : primary
+        const alpha = Math.min(age * 6, (1 - age) * 5, 1) * 0.93
+        sprite(spark ? 7 : theme, [Math.cos(theta) * radius, height, Math.sin(theta) * radius], [size, size], roll, faded(alpha, (r << 16) | (g << 8) | b))
+      }
+    } else if (style === 0) {
       ;([[-0.43, 0.17, 0.6], [0.0, -0.15, 0.77], [0.46, 0.13, 0.62]] as const).forEach(([cx, cz, size], i) => {
         const bob = Math.sin(time * 1.5 + i) * 0.065
         sprite(0, [cx, 2.25 + bob, cz], [size, size * 0.68], 0, 0xfff0f5ff)
@@ -328,13 +380,17 @@ function auraBuild(style: number) {
 export function turtleAura(id: string): TurtleEffect {
   const style = auraStyle(id) ?? 3
   const url = style === INFERNO ? INFERNO_ATLAS : style === CELESTIAL || style === SNOW_TRAIL ? BUNDLE_ATLAS : AURA_ATLAS
-  return effect(auraBuild(style), 64, () => image(url))
+  return effect(auraBuild(style), 64, style >= 7 ? collectionSheet : () => image(url))
 }
 
 /* ---------- Trail: turtle_trails::geometry with the shop's preview path ---------- */
 
 function trailBuild(style: number) {
-  const palette: [Rgb, Rgb] = style === 0 ? [[255, 90, 28], [255, 191, 78]] : style === 1 ? [[239, 249, 255], [255, 221, 118]] : [[206, 239, 255], [116, 205, 255]]
+  const theme = style - 3
+  const pack = collections[theme]
+  const mark = collectionUV(theme)
+  const glint = collectionUV(7)
+  const palette: [Rgb, Rgb] = pack ? [[...pack.primary], [...pack.highlight]] : style === 0 ? [[255, 90, 28], [255, 191, 78]] : style === 1 ? [[239, 249, 255], [255, 221, 118]] : [[206, 239, 255], [116, 205, 255]]
   // The white texel and the neutral flames on the 80x28 trail sheet.
   const white: [number, number, number, number] = [1 / 80, 25 / 28, 3 / 80, 27 / 28]
   const forward = new Vector3(0, 0, 1)
@@ -350,7 +406,34 @@ function trailBuild(style: number) {
       const fade = (1 - age / TRAIL_LIFE) ** 2
       at.set(Math.sin(age * 1.7) * 0.22, 0.025, -(0.25 + age * 1.2))
       const phase = step * 2.39996
-      if (style === 2) {
+      if (pack) {
+        const sign = step % 4 < 2 ? 1 : -1
+        const ground = theme === 1 || theme === 3 || theme === 4
+        // Lateral offset, lift, angle and size of each mark.
+        let motion: [number, number, number, number]
+        switch (theme) {
+          case 0: motion = [Math.sin(phase + age) * 0.15, 0.09 + age * 0.39, phase, 0.11]; break
+          case 1: motion = [sign * 0.12, 0, age * 2 * sign, 0.145]; break
+          case 2: motion = [Math.sin(phase + age * 3) * 0.13, 0.14 + age * 0.22, Math.sin(phase) * 0.23, 0.14]; break
+          case 3: motion = [sign * 0.06, 0, Math.sin(phase) * 0.8, 0.18]; break
+          case 4: motion = [sign * 0.075, 0, sign * 0.54, 0.16]; break
+          case 5: motion = [Math.cos(phase + age * 2) * 0.2, 0.15 + age * 0.36, age + phase, 0.12]; break
+          default: motion = [sign * 0.16, 0.095, sign * 0.35, 0.125]
+        }
+        const [dx, dy, roll, scale] = motion
+        const size = scale * (0.6 + 0.4 * fade)
+        const u = ground ? side : right
+        const v = ground ? forward : up
+        center.copy(at).addScaledVector(side, dx)
+        center.y += dy
+        a.copy(u).multiplyScalar(Math.cos(roll)).addScaledVector(v, Math.sin(roll)).multiplyScalar(size)
+        b.copy(v).multiplyScalar(Math.cos(roll)).addScaledVector(u, -Math.sin(roll)).multiplyScalar(size)
+        sink.quad(center, a, b, mark, palette[0], fade)
+        center.addScaledVector(side, sign * 0.09)
+        center.y += 0.06 + age * 0.2
+        const glow = 0.045 + 0.022 * Math.cos(phase + age * 6)
+        sink.quad(center, a.copy(right).multiplyScalar(glow), b.copy(up).multiplyScalar(glow), glint, palette[1], fade * 0.85)
+      } else if (style === 2) {
         center.copy(at).addScaledVector(side, step % 2 === 0 ? 0.13 : -0.13)
         sink.quad(center, a.copy(side).multiplyScalar(0.045), b.copy(forward).multiplyScalar(0.04), white, palette[0], fade * 0.72)
         for (let toe = -1; toe <= 1; toe++) {
@@ -382,7 +465,8 @@ function trailBuild(style: number) {
 
 /** The trail the player wears, drawn on the client's shop preview path behind the figure. */
 export function turtleTrail(id: string): TurtleEffect {
-  return effect(trailBuild(trailStyle(id) ?? 0), 128, trailSheet)
+  const style = trailStyle(id) ?? 0
+  return effect(trailBuild(style), 128, style >= 3 ? collectionSheet : trailSheet)
 }
 
 /* ---------- Emote effects: game/turtle/demon.rs and bundle_effects.rs ---------- */
