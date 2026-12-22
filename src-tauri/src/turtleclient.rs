@@ -106,6 +106,23 @@ pub async fn turtle_status() -> Result<Value, String> {
     crate::commands::blocking(|| json!({"settings":settings(),"running":running(),"update":update::status(),"preparation":resources::status()})).await
 }
 #[tauri::command]
+pub async fn turtle_resource_check(
+    resource_folder: String,
+    minecraft_source: String,
+) -> Result<resources::Diagnostic, String> {
+    crate::commands::blocking(move || resources::diagnose(Path::new(&resource_folder), &minecraft_source)).await
+}
+#[tauri::command]
+pub async fn turtle_resource_repair(
+    resource_folder: String,
+    minecraft_source: String,
+) -> Result<Settings, String> {
+    if running() {
+        return Err("turtle_already_running".into());
+    }
+    resources::run_repair(Some((resource_folder, minecraft_source))).await
+}
+#[tauri::command]
 pub async fn turtle_configure(settings: Settings, fields: Option<Vec<String>>) -> Result<(), String> {
     crate::commands::blocking(move || {
         save_settings(&settings, fields.as_deref())

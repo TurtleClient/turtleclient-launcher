@@ -304,6 +304,8 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             turtleclient::turtle_status,
+            turtleclient::turtle_resource_check,
+            turtleclient::turtle_resource_repair,
             turtleclient::turtle_configure,
             turtleclient::turtle_pick_path,
             turtleclient::turtle_launch,
