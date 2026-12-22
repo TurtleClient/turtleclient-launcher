@@ -1,6 +1,13 @@
 import { tauri } from '../ipc/tauri'
 export interface TurtleSettings { executable: string; resources: string; game_dir: string; minecraft_source?:string }
 export interface TurtleUpdateStatus {phase:string;version:string;downloaded:number;total:number;error:string}
+export interface TurtleResourceCheck {
+  version: string
+  issue: 'folder' | 'files' | 'version' | 'manifest' | null
+  missing: string[]
+  detected: string | null
+  source_invalid: boolean
+}
 export interface TurtleStatus { settings: TurtleSettings; running: boolean;update?:TurtleUpdateStatus;preparation?:{phase:string} }
 export interface Friend { uuid: string; name: string; online: boolean }
 export interface FriendList { friends: Friend[]; incoming: Friend[]; outgoing: Friend[] }
@@ -26,6 +33,7 @@ export function serviceError(error: unknown): string {
   if (code.includes('log_failed') || code.includes('session_failed')) return 'Turtle: start files could not be prepared. Check write access to your game folder.'
   if (code.includes('turtle_update_')) return 'Turtle: client update failed. Check your connection and try again.'
   if (code.includes('resources_prepare_failed')) return 'Turtle: resource preparation failed. Check your connection or choose your Modrinth folder in Game settings.'
+  if (code.includes('resources_configuration_changed')) return 'Turtle: resource paths changed during repair. Check the current paths and try again.'
   if (code.includes('resources_busy')) return 'Turtle: Minecraft resources are already being prepared.'
   if (code.includes('resources_source_invalid')) return 'Turtle: choose the Modrinth app folder or a Minecraft installation folder.'
   if (code.includes('404')) return 'Turtle: player not found. They must connect to Friends first.'

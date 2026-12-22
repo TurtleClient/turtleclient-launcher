@@ -1,6 +1,6 @@
 //! Private preparation from the player's installed game, including Modrinth's shared cache.
 use super::{engine, Settings};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::{
     io::Read,
@@ -37,26 +37,59 @@ fn manifest(path: &Path) -> Option<Value> {
         .then(|| serde_json::from_slice(&data).ok())
         .flatten()
 }
-pub(super) fn ready(path: &Path) -> bool {
-    if !path.is_absolute() {
-        return false;
+const REQUIRED: [&str; 4] = [
+    "facts.json",
+    "items.json",
+    "cached-collision.nbt",
+    "render-definitions.json",
+];
+
+#[derive(Serialize)]
+pub struct Diagnostic {
+    version: String,
+    issue: Option<&'static str>,
+    missing: Vec<&'static str>,
+    detected: Option<String>,
+    source_invalid: bool,
+}
+
+fn inspect(path: &Path, p: &Pin) -> (Option<&'static str>, Vec<&'static str>) {
+    if !path.is_absolute() || !path.is_dir() {
+        return (Some("folder"), Vec::new());
     }
-    let p = pin();
-    let Some(m) = manifest(&path.join("horizon-resources.json")) else {
-        return false;
+    let missing: Vec<_> = REQUIRED.into_iter().filter(|name| {
+        !std::fs::metadata(path.join(name)).is_ok_and(|f| f.is_file() && f.len() > 0)
+    }).collect();
+    let resources = manifest(&path.join("horizon-resources.json"));
+    let prepare = manifest(&path.join("horizon-prepare.json"));
+    let issue = match (resources, prepare) {
+        (Some(m), Some(s)) if m["minecraft"] == p.minecraft
+            && m["schema"].as_u64() == Some(p.schema)
+            && s["output_version"].as_u64() == Some(p.output_version) => {
+            (!missing.is_empty()).then_some("files")
+        }
+        (Some(_), Some(_)) => Some("version"),
+        _ => Some("manifest"),
     };
-    m["minecraft"] == p.minecraft
-        && m["schema"].as_u64() == Some(p.schema)
-        && manifest(&path.join("horizon-prepare.json"))
-            .is_some_and(|s| s["output_version"].as_u64() == Some(p.output_version))
-        && [
-            "facts.json",
-            "items.json",
-            "cached-collision.nbt",
-            "render-definitions.json",
-        ]
-        .iter()
-        .all(|name| path.join(name).is_file())
+    (issue, missing)
+}
+
+pub(super) fn ready(path: &Path) -> bool {
+    inspect(path, &pin()).0.is_none()
+}
+
+fn source_invalid(source: &str) -> bool {
+    !source.is_empty() && (!Path::new(source).is_absolute() || !Path::new(source).is_dir())
+}
+
+pub(super) fn diagnose(path: &Path, source: &str) -> Diagnostic {
+    let p = pin();
+    let (issue, missing) = inspect(path, &p);
+    Diagnostic {
+        version: p.minecraft, issue, missing,
+        detected: issue.and_then(|_| discover()),
+        source_invalid: source_invalid(source),
+    }
 }
 fn sources_at(data: &Path, home: &Path) -> Vec<PathBuf> {
     [
@@ -149,13 +182,16 @@ fn unpack(bytes: &[u8], root: &Path) -> Result<(), String> {
     })()
     .map_err(|_| FAILED.into())
 }
+fn installed(root: &Path) -> bool {
+    root.join(".installed").is_file()
+        && engine::sha256_file(&root.join("horizon-prepare.exe")).is_ok_and(|h| h == pin().exe_sha256)
+}
+
 fn install(root: &Path) -> Result<(), String> {
-    let p = pin();
-    if root.join(".installed").is_file()
-        && engine::sha256_file(&root.join("horizon-prepare.exe")).is_ok_and(|h| h == p.exe_sha256)
-    {
+    if installed(root) {
         return Ok(());
     }
+    let p = pin();
     let bytes = std::fs::read(bundle_path()?).map_err(|_| FAILED)?;
     let parent = root.parent().ok_or(FAILED)?;
     std::fs::create_dir_all(parent).map_err(|_| FAILED)?;
@@ -191,8 +227,15 @@ fn uuid_nonce() -> u128 {
         .as_nanos()
 }
 fn prepare(config: &Settings) -> Result<String, String> {
+    if source_invalid(&config.minecraft_source) {
+        return Err("turtle_resources_source_invalid".into());
+    }
     let source = (!config.minecraft_source.is_empty()).then(|| Path::new(&config.minecraft_source));
-    let (root, mut cmd) = engine::turtle_prepare_command(&tag(), source)?;
+    let stamp = tag();
+    let (mut root, mut cmd) = engine::turtle_prepare_command(&stamp, source)?;
+    if root.is_dir() && !installed(&root) {
+        (root, cmd) = engine::turtle_prepare_command(&format!("{stamp}-repair-{}", uuid_nonce()), source)?;
+    }
     install(&root)?;
     cmd.current_dir(&root);
     let started = Instant::now();
@@ -208,26 +251,53 @@ fn prepare(config: &Settings) -> Result<String, String> {
     }
     Ok(output.to_string_lossy().into_owned())
 }
-pub(super) async fn ensure(mut config: Settings) -> Result<Settings, String> {
+static PREPARATION: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
+fn repaired_path(config: &Settings) -> Result<String, String> {
+    if ready(Path::new(&config.resources)) {
+        return Ok(config.resources.clone());
+    }
+    discover().map_or_else(|| prepare(config), Ok)
+}
+
+fn save_repaired(config: &Settings, edit: Option<(String, String)>) -> Result<Settings, String> {
+    let mut requested = config.clone();
+    if let Some((resources, source)) = &edit {
+        requested.resources.clone_from(resources);
+        requested.minecraft_source.clone_from(source);
+    }
+    requested.resources = repaired_path(&requested)?;
+    super::config_store::update(&super::settings_file(), &super::defaults(), |current| {
+        if current.resources != config.resources || current.minecraft_source != config.minecraft_source {
+            return Err("turtle_resources_configuration_changed".into());
+        }
+        if source_invalid(&requested.minecraft_source) {
+            // A valid prepared folder can repair an obsolete Minecraft source too.
+            requested.minecraft_source = default_source();
+        }
+        current.resources = requested.resources;
+        current.minecraft_source = requested.minecraft_source;
+        Ok(())
+    })
+}
+
+pub(super) async fn ensure(config: Settings) -> Result<Settings, String> {
     if ready(Path::new(&config.resources)) {
         return Ok(config);
     }
     if let Some(found) = discover() {
-        config.resources = found;
-        return Ok(config);
+        return Ok(Settings { resources: found, ..config });
     }
-    static LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
-    let _guard = LOCK.try_lock().map_err(|_| "turtle_resources_busy")?;
+    run_repair(None).await
+}
+
+pub(super) async fn run_repair(edit: Option<(String, String)>) -> Result<Settings, String> {
+    let _guard = PREPARATION.try_lock().map_err(|_| "turtle_resources_busy")?;
     *phase().lock().unwrap_or_else(|e| e.into_inner()) = "preparing_resources";
     let result = crate::commands::blocking(move || {
-        config.resources = prepare(&config)?;
-        super::config_store::update(&super::settings_file(), &super::defaults(), |current| {
-            current.resources = config.resources;
-            Ok(())
-        })
-    })
-    .await
-    .and_then(|v| v);
+        let config = super::config_store::load(&super::settings_file(), &super::defaults())?;
+        save_repaired(&config, edit)
+    }).await.and_then(|v| v);
     *phase().lock().unwrap_or_else(|e| e.into_inner()) =
         if result.is_ok() { "ready" } else { "error" };
     result
@@ -236,6 +306,24 @@ pub(super) async fn ensure(mut config: Settings) -> Result<Settings, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn diagnostics_distinguish_missing_files_and_incompatible_resources() {
+        let root = std::env::temp_dir().join(format!("turtle-resource-check-{}", uuid_nonce()));
+        std::fs::create_dir(&root).unwrap();
+        let pin = pin();
+        assert_eq!(inspect(&root, &pin).0, Some("manifest"));
+        std::fs::write(root.join("horizon-resources.json"), br#"{"minecraft":"26.2","schema":7}"#).unwrap();
+        std::fs::write(root.join("horizon-prepare.json"), br#"{"output_version":3}"#).unwrap();
+        assert_eq!(inspect(&root, &pin).0, Some("version"));
+        std::fs::write(root.join("horizon-resources.json"), br#"{"minecraft":"26.3","schema":7}"#).unwrap();
+        for name in REQUIRED {
+            std::fs::write(root.join(name), if name == "facts.json" { &b""[..] } else { &b"{}"[..] }).unwrap();
+        }
+        assert_eq!(inspect(&root, &pin), (Some("files"), vec!["facts.json"]));
+        std::fs::write(root.join("facts.json"), b"{}").unwrap();
+        assert!(ready(&root));
+        std::fs::remove_dir_all(&root).unwrap();
+    }
     #[test]
     fn modrinth_is_discovered_without_an_official_minecraft_folder() {
         let root = std::env::temp_dir().join(format!("turtle-resource-discovery-{}", uuid_nonce()));

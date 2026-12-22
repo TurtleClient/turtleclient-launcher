@@ -5,6 +5,8 @@ identifier = "main-commands"
 description = "Все команды ядра — только для главного окна"
 permissions = [
   "allow-turtle-status",
+  "allow-turtle-resource-check",
+  "allow-turtle-resource-repair",
   "allow-turtle-configure",
   "allow-turtle-pick-path",
   "allow-turtle-launch",
