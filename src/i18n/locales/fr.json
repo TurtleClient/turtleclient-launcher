@@ -1,4 +1,7 @@
 {
+  "Turtle: checking play access…": "Vérification de l’accès au jeu…",
+  "Turtle: play access required": "Accès au jeu requis",
+  "Turtle: could not check play access": "Impossible de vérifier l’accès au jeu",
   "Доступность": "Accessibilité",
   "Размер интерфейса": "Taille de l’interface",
   "Высокий контраст": "Contraste élevé",

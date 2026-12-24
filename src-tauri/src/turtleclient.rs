@@ -259,9 +259,12 @@ pub async fn turtle_launch(account_id: Option<String>, nick: String, join: Optio
     if join.as_deref().is_some_and(|code| !invite_code_valid(code)) {
         return Err("turtle_action_invalid".into());
     }
-    update::before_launch().await?;
     let id = account_id.ok_or("turtle_login_required")?;
     let (p, t) = profile(&id).await?;
+    if !play_access(&id, &p).await? {
+        return Err("turtle_play_access_required".into());
+    }
+    update::before_launch().await?;
     let config = resources::ensure(settings()).await?;
     validate(&config)?;
     let identity = Some(json!({"name":p["name"],"uuid":p["id"],"access_token":t,"user_type":"msa"}));
@@ -920,6 +923,36 @@ async fn ocean(
         return result;
     }
 }
+async fn play_access(account_id: &str, profile: &Value) -> Result<bool, String> {
+    let uuid = profile["id"].as_str().ok_or("turtle_play_access_unavailable")?;
+    // A launcher account slot can be reused for a different Microsoft account.
+    // Retry an old Ocean session once and require it to match the profile we launch with.
+    for _ in 0..2 {
+        let response = ocean(account_id, reqwest::Method::GET, "/api/social/launch/access", None)
+            .await
+            .map_err(|error| {
+                if error == "turtle_login_required" || error.starts_with("horizon_auth_") {
+                    error
+                } else {
+                    "turtle_play_access_unavailable".into()
+                }
+            })?;
+        let verified = response["uuid"].as_str().filter(|id| valid_uuid(id))
+            .ok_or("turtle_play_access_unavailable")?;
+        if uuid.eq_ignore_ascii_case(&verified.replace('-', "")) {
+            return response["allowed"].as_bool().ok_or_else(|| "turtle_play_access_unavailable".into());
+        }
+        ocean_sessions().lock().unwrap_or_else(|e| e.into_inner()).remove(account_id);
+    }
+    Err("turtle_play_access_unavailable".into())
+}
+
+#[tauri::command]
+pub async fn turtle_play_access(account_id: String) -> Result<bool, String> {
+    let (profile, _) = profile(&account_id).await?;
+    play_access(&account_id, &profile).await
+}
+
 /// Rebuilds a purchasable product from untrusted webview input.
 fn shop_product(value: Option<Value>) -> Result<Value, String> {
     let value = value.ok_or("turtle_action_invalid")?;

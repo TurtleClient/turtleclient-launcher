@@ -1,4 +1,7 @@
 {
+  "Turtle: checking play access…": "플레이 권한 확인 중…",
+  "Turtle: play access required": "플레이 권한이 필요합니다",
+  "Turtle: could not check play access": "플레이 권한을 확인할 수 없습니다",
   "Доступность": "접근성",
   "Размер интерфейса": "인터페이스 크기",
   "Высокий контраст": "고대비",

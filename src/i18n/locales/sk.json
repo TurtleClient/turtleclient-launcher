@@ -1,4 +1,7 @@
 {
+  "Turtle: checking play access…": "Overuje sa prístup k hre…",
+  "Turtle: play access required": "Vyžaduje sa prístup k hre",
+  "Turtle: could not check play access": "Prístup k hre sa nepodarilo overiť",
   " · играно {time}": "· odohrané {time}",
   " · играно {time} · заходил {when}": "· odohrané {time} · naposledy {when}",
   " · на английском": "· v angličtine",

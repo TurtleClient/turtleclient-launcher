@@ -1,4 +1,7 @@
 {
+  "Turtle: checking play access…": "Đang kiểm tra quyền chơi…",
+  "Turtle: play access required": "Cần có quyền chơi",
+  "Turtle: could not check play access": "Không thể kiểm tra quyền chơi",
   "Приглашение в пати": "Lời mời vào nhóm",
   "{size} из {capacity}": "{size}/{capacity}",
   "Код истёк": "Mã đã hết hạn",

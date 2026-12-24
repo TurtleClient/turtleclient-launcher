@@ -1,4 +1,7 @@
 {
+  "Turtle: checking play access…": "Oyun erişimi denetleniyor…",
+  "Turtle: play access required": "Oyun erişimi gerekiyor",
+  "Turtle: could not check play access": "Oyun erişimi denetlenemedi",
   "Играешь бесплатно — платит владелец": "Ücretsiz oynuyorsun — sahibi ödüyor",
   "Выйти из команды сервера «{name}»? Он пропадёт из лаунчера, вернуть может только владелец.": "«{name}» ekibinden ayrılınsın mı? Sunucu başlatıcıdan kaybolur, yalnızca sahibi seni geri ekleyebilir.",
   "Вы вышли из команды сервера": "Sunucu ekibinden ayrıldın",

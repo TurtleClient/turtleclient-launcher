@@ -39,6 +39,8 @@ export function serviceError(error: unknown): string {
   if (code.includes('404')) return 'Turtle: player not found. They must connect to Friends first.'
   if (code.includes('401') || code.includes('connect_required')) return 'Turtle: connect to Friends again.'
   if (code.includes('429')) return 'Turtle: too many requests. Please wait.'
+  if (code.includes('turtle_play_access_required')) return 'Turtle: play access required'
+  if (code.includes('turtle_play_access_unavailable')) return 'Turtle: could not check play access'
   if (code.includes('login_required')) return 'Turtle: sign in with a Microsoft Minecraft account.'
   if (code.includes('executable')) return 'Turtle: select the TurtleClient executable.'
   if (code.includes('resources')) return 'Turtle: select the prepared Minecraft 26.3 resources.'
