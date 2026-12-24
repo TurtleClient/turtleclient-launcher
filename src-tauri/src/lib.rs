@@ -309,6 +309,7 @@ pub fn run() {
             turtleclient::turtle_configure,
             turtleclient::turtle_pick_path,
             turtleclient::turtle_launch,
+            turtleclient::turtle_play_access,
             turtleclient::update::turtle_client_update,
             turtleclient::turtle_catalog,
             turtleclient::turtle_model,

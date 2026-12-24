@@ -1,4 +1,7 @@
 {
+  "Turtle: checking play access…": "プレイ権限を確認中…",
+  "Turtle: play access required": "プレイ権限が必要です",
+  "Turtle: could not check play access": "プレイ権限を確認できませんでした",
   "Доступность": "アクセシビリティ",
   "Размер интерфейса": "インターフェースのサイズ",
   "Высокий контраст": "ハイコントラスト",

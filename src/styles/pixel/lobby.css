@@ -354,6 +354,14 @@
 .lobby-row #playBtn.loading { background: var(--m-surface-2); color: var(--m-fg); font-size: 24px; font-weight: 800; }
 .lobby-row #playBtn.loading #playLbl { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
 .lobby-row #playBtn .play-stage { font-size: 12px; font-weight: 600; color: var(--m-fg-muted); white-space: nowrap; }
+.lobby-row #playBtn.play-access-locked {
+  background: var(--m-surface-2);
+  color: var(--m-fg-muted);
+  cursor: not-allowed;
+}
+.lobby-row #playBtn.play-access-locked .play-stage {
+  white-space: normal;
+}
 .lobby-row #playBtn.loading .fill { background: var(--m-accent); opacity: 0.35; }
 .lobby-row #playBtn .lbl { position: relative; z-index: 1; }
 .lobby-row #playBtn .play-pct { display: inline-flex; align-items: center; gap: 10px; line-height: 1; }

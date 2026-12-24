@@ -55,7 +55,7 @@ import '../styles/pixel/party.css'
 import '../styles/pixel/turtle-home.css'
 import { TIERS_SECTION_PUBLIC } from '../lib/tiersSection'
 import { liveInterval } from '../lib/liveInterval'
-import { clientUpdateLabel, useTurtleRuntime } from '../lib/useTurtleRuntime'
+import { clientUpdateLabel, playAccessLabel, useTurtlePlayAccess, useTurtleRuntime } from '../lib/useTurtleRuntime'
 import { openSettings } from '../state/ui'
 import { BRAND } from '../lib/branding'
 import { useAccounts } from '../state/accounts'
@@ -169,6 +169,9 @@ export function Play({ on }: { on: boolean }) {
     picked && (picked.kind !== 'build' || profiles.some((p) => p.name === picked.name)) ? picked : null
   const nativeSelected = !chosen
   const native = useTurtleRuntime(on && nativeSelected)
+  const playAccess = useTurtlePlayAccess(on && nativeSelected)
+  const nativeLocked = nativeSelected && playAccess !== 'allowed'
+  const nativeAccessLabel = playAccessLabel(playAccess)
   const nativeUpdating=nativeSelected && ['checking','downloading','installing'].includes(native.clientUpdate?.phase || '')
   // TurtleClient playtime comes from the Turtle service (the launcher's heartbeats while the client runs).
   const turtleAccount = useAccounts((s) => {
@@ -402,7 +405,7 @@ export function Play({ on }: { on: boolean }) {
             </button>
           ) : (
             <button
-              className={'btn lg primary' + (btn.kind === 'installing' || nativeUpdating ? ' loading' : '')}
+              className={'btn lg primary' + (btn.kind === 'installing' || nativeUpdating ? ' loading' : '') + (nativeLocked ? ' play-access-locked' : '')}
               id="playBtn"
               data-track="play"
               data-src="lobby_play"
@@ -410,7 +413,8 @@ export function Play({ on }: { on: boolean }) {
               data-id={modeId}
               data-private={mode?.kind === 'build' ? '' : undefined}
               data-sound={mode ? undefined : 'open'}
-              disabled={nativeSelected && (native.busy || native.running)}
+              disabled={nativeSelected && (native.busy || native.running || nativeLocked)}
+              title={nativeLocked ? nativeAccessLabel : undefined}
               onClick={() => {
                 if (nativeSelected) {void native.launch(); return}
                 // Второе нажатие во время подготовки — отмена запуска
@@ -435,7 +439,12 @@ export function Play({ on }: { on: boolean }) {
               <span className="lbl">
                 {btn.kind === 'installing' || nativeUpdating ? null : <Icon id="i-play" />}
                 <span id="playLbl">
-                  {nativeUpdating ? <><span className="play-stage">{clientUpdateLabel(native.clientUpdate)}</span><span className="play-pct"><span className="spin" aria-hidden="true" />{t('TurtleClient')}</span></> : nativeSelected && (native.busy || native.running) ? (native.busy ? clientUpdateLabel(native.clientUpdate) : t('Turtle: client running')) : btn.kind === 'installing' ? (
+                  {nativeUpdating ? <><span className="play-stage">{clientUpdateLabel(native.clientUpdate)}</span><span className="play-pct"><span className="spin" aria-hidden="true" />TurtleClient</span></> : nativeSelected && (native.busy || native.running) ? (native.busy ? clientUpdateLabel(native.clientUpdate) : t('Turtle: client running')) : nativeLocked ? (
+                    <>
+                      {t('Играть')}
+                      <span className="play-stage">{nativeAccessLabel}</span>
+                    </>
+                  ) : btn.kind === 'installing' ? (
                     <>
                       <span className="play-stage">{tx(btn.stage)}</span>
                       <span className="play-pct">

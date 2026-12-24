@@ -32,6 +32,20 @@ export async function joinFriendWorld(code: string, friend: string): Promise<voi
   if (status?.running) {
     const restart = await uiConfirm(t('Turtle: TurtleClient is already open. Restart it and join {name}?', { name: friend }), { confirmLabel: t('Turtle: restart and join') })
     if (!restart) return
+    const account = getAccount()
+    if (account?.kind !== 'microsoft') {
+      showToast(t('Turtle: sign in with a Microsoft Minecraft account.'), 'error')
+      return
+    }
+    try {
+      if (!await turtle<boolean>('turtle_play_access', { accountId: account.id })) {
+        showToast(t('Turtle: play access required'), 'error')
+        return
+      }
+    } catch (error) {
+      showToast(t(serviceError(error)), 'error')
+      return
+    }
     await stopTurtleClient()
   }
   showToast(t('Turtle: starting TurtleClient and joining {name}…', { name: friend }))

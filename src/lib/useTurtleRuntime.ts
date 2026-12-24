@@ -3,6 +3,57 @@ import { launchTurtleClient, stopTurtleClient } from './turtleLaunch'
 import { turtle } from './turtleclient'
 import type { TurtleStatus, TurtleUpdateStatus } from './turtleclient'
 import { t } from '../i18n'
+import { useAccounts } from '../state/accounts'
+
+type PlayAccess = 'checking' | 'allowed' | 'denied' | 'unavailable' | 'signed-out'
+
+export function useTurtlePlayAccess(enabled: boolean): PlayAccess {
+  const account = useAccounts(s => s.list.find(a => a.id === s.active) || s.list[0])
+  const id = account?.kind === 'microsoft' ? account.id : null
+  const key = id && JSON.stringify([id, account.uuid, account.nick])
+  const [result, setResult] = useState<{ key: string; status: PlayAccess }>()
+
+  useEffect(() => {
+    if (!enabled || !id || !key) return
+    let live = true
+    let pending = false
+    let status: PlayAccess = 'checking'
+    setResult({ key, status })
+    async function check() {
+      if (!live || pending || !key) return
+      pending = true
+      try {
+        status = await turtle<boolean>('turtle_play_access', { accountId: id }) ? 'allowed' : 'denied'
+      } catch (error) {
+        status = /login_required|horizon_auth_(failed|relogin)/.test(String(error)) ? 'signed-out' : 'unavailable'
+      } finally {
+        pending = false
+      }
+      if (live) setResult({ key, status })
+    }
+    void check()
+    const timer = setInterval(() => { if (status !== 'allowed') void check() }, 30_000)
+    window.addEventListener('focus', check)
+    return () => {
+      live = false
+      clearInterval(timer)
+      window.removeEventListener('focus', check)
+    }
+  }, [enabled, id, key])
+
+  if (!id) return 'signed-out'
+  return result && result.key === key ? result.status : 'checking'
+}
+
+export function playAccessLabel(status: PlayAccess) {
+  switch (status) {
+    case 'checking': return t('Turtle: checking play access…')
+    case 'denied': return t('Turtle: play access required')
+    case 'unavailable': return t('Turtle: could not check play access')
+    case 'signed-out': return t('Turtle: sign in with a Microsoft Minecraft account.')
+    case 'allowed': return ''
+  }
+}
 export function clientUpdateLabel(update?:TurtleUpdateStatus) {
   if(update?.phase==='preparing_resources')return t('Turtle: preparing Minecraft resources… The first start can take a few minutes.')
   if(update?.phase==='checking')return t('Turtle: checking client updates…')

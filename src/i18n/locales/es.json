@@ -1,4 +1,7 @@
 {
+  "Turtle: checking play access…": "Comprobando el acceso al juego…",
+  "Turtle: play access required": "Se requiere acceso al juego",
+  "Turtle: could not check play access": "No se pudo comprobar el acceso al juego",
   "Играешь бесплатно — платит владелец": "Juegas gratis: paga el dueño",
   "Выйти из команды сервера «{name}»? Он пропадёт из лаунчера, вернуть может только владелец.": "¿Salir del equipo de «{name}»? Desaparecerá del launcher; solo el dueño puede volver a invitarte.",
   "Вы вышли из команды сервера": "Saliste del equipo del servidor",
