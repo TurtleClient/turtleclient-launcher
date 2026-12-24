@@ -17,27 +17,41 @@ export function useTurtlePlayAccess(enabled: boolean): PlayAccess {
     if (!enabled || !id || !key) return
     let live = true
     let pending = false
-    let status: PlayAccess = 'checking'
-    setResult({ key, status })
-    async function check() {
+    let retry: ReturnType<typeof setTimeout> | undefined
+    setResult({ key, status: 'checking' })
+
+    async function check(wait = false) {
       if (!live || pending || !key) return
+      clearTimeout(retry)
       pending = true
+      const started = Date.now()
+      let status: PlayAccess
       try {
-        status = await turtle<boolean>('turtle_play_access', { accountId: id }) ? 'allowed' : 'denied'
+        status = await turtle<boolean>('turtle_play_access', { accountId: id, wait }) ? 'allowed' : 'denied'
       } catch (error) {
         status = /login_required|horizon_auth_(failed|relogin)/.test(String(error)) ? 'signed-out' : 'unavailable'
       } finally {
         pending = false
       }
-      if (live) setResult({ key, status })
+      if (!live) return
+      setResult({ key, status })
+
+      if (status === 'denied') {
+        // Old servers return immediately even with wait=true. Avoid a tight retry loop.
+        const delay = wait ? Math.max(0, 1000 - (Date.now() - started)) : 0
+        retry = setTimeout(() => void check(true), delay)
+      } else if (status !== 'allowed') {
+        retry = setTimeout(() => void check(), status === 'unavailable' ? 3000 : 30_000)
+      }
     }
+
+    const refocus = () => void check()
     void check()
-    const timer = setInterval(() => { if (status !== 'allowed') void check() }, 30_000)
-    window.addEventListener('focus', check)
+    window.addEventListener('focus', refocus)
     return () => {
       live = false
-      clearInterval(timer)
-      window.removeEventListener('focus', check)
+      clearTimeout(retry)
+      window.removeEventListener('focus', refocus)
     }
   }, [enabled, id, key])
 

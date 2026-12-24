@@ -261,7 +261,7 @@ pub async fn turtle_launch(account_id: Option<String>, nick: String, join: Optio
     }
     let id = account_id.ok_or("turtle_login_required")?;
     let (p, t) = profile(&id).await?;
-    if !play_access(&id, &p).await? {
+    if !play_access(&id, &p, false).await? {
         return Err("turtle_play_access_required".into());
     }
     update::before_launch().await?;
@@ -923,12 +923,13 @@ async fn ocean(
         return result;
     }
 }
-async fn play_access(account_id: &str, profile: &Value) -> Result<bool, String> {
+async fn play_access(account_id: &str, profile: &Value, wait: bool) -> Result<bool, String> {
+    let path = if wait { "/api/social/launch/access?wait=true" } else { "/api/social/launch/access" };
     let uuid = profile["id"].as_str().ok_or("turtle_play_access_unavailable")?;
     // A launcher account slot can be reused for a different Microsoft account.
     // Retry an old Ocean session once and require it to match the profile we launch with.
     for _ in 0..2 {
-        let response = ocean(account_id, reqwest::Method::GET, "/api/social/launch/access", None)
+        let response = ocean(account_id, reqwest::Method::GET, path, None)
             .await
             .map_err(|error| {
                 if error == "turtle_login_required" || error.starts_with("horizon_auth_") {
@@ -948,9 +949,9 @@ async fn play_access(account_id: &str, profile: &Value) -> Result<bool, String> 
 }
 
 #[tauri::command]
-pub async fn turtle_play_access(account_id: String) -> Result<bool, String> {
+pub async fn turtle_play_access(account_id: String, wait: Option<bool>) -> Result<bool, String> {
     let (profile, _) = profile(&account_id).await?;
-    play_access(&account_id, &profile).await
+    play_access(&account_id, &profile, wait.unwrap_or(false)).await
 }
 
 /// Rebuilds a purchasable product from untrusted webview input.
