@@ -82,14 +82,18 @@ jobs:
           "$hash  TurtleClient-Setup.exe" | Set-Content -Encoding ascii installer/dist/TurtleClient-Setup.exe.sha256
       - name: Build the signed Windows installer
         env:
+          RELEASE_VERSION: ${{ steps.version.outputs.version }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ''
         run: |
           bun run tauri build --ci --bundles nsis --config src-tauri/tauri.release.conf.json -- --locked
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $installer = @(Get-ChildItem src-tauri/target/release/bundle/nsis -Filter '*.exe')
-          if ($installer.Count -ne 1) { throw 'Expected one NSIS installer.' }
-          ./scripts/verify-installer.ps1 -File $installer[0].FullName
+          $product = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).productName
+          $name = "{0}_{1}_x64-setup.exe" -f $product, $env:RELEASE_VERSION
+          $installer = Get-Item -LiteralPath "src-tauri/target/release/bundle/nsis/$name" -ErrorAction Stop
+          ./scripts/verify-installer.ps1 -File $installer.FullName
+          $releaseDir = New-Item -ItemType Directory -Force -Path "installer/dist/launcher-$env:RELEASE_VERSION"
+          Copy-Item -LiteralPath $installer.FullName, "$($installer.FullName).sig" -Destination $releaseDir.FullName -ErrorAction Stop
       - name: Verify native client update installation
         run: cargo test --manifest-path src-tauri/Cargo.toml --release --features tauri/custom-protocol --locked --lib turtleclient::update::tests
       - name: Verify automatic Minecraft preparation
@@ -105,8 +109,8 @@ jobs:
             installer/dist/TurtleClient-Setup.exe
             installer/dist/TurtleClient-Setup.exe.sig
             installer/dist/TurtleClient-Setup.exe.sha256
-            src-tauri/target/release/bundle/nsis/*.exe
-            src-tauri/target/release/bundle/nsis/*.sig
+            installer/dist/launcher-${{ steps.version.outputs.version }}/*.exe
+            installer/dist/launcher-${{ steps.version.outputs.version }}/*.sig
           if-no-files-found: error
           retention-days: 7
       - name: Publish the signed update on Forgejo and the existing updater endpoint
@@ -115,5 +119,5 @@ jobs:
           GITHUB_RELEASE_TOKEN: ${{ secrets.UPDATER_COMPAT_TOKEN }}
           RELEASE_VERSION: ${{ steps.version.outputs.version }}
         run: |
-          python scripts/forgejo_release.py launcher --version $env:RELEASE_VERSION --directory src-tauri/target/release/bundle/nsis --file installer/dist/TurtleClient-Setup.exe --file installer/dist/TurtleClient-Setup.exe.sig --file installer/dist/TurtleClient-Setup.exe.sha256
+          python scripts/forgejo_release.py launcher --version $env:RELEASE_VERSION --directory "installer/dist/launcher-$env:RELEASE_VERSION" --file installer/dist/TurtleClient-Setup.exe --file installer/dist/TurtleClient-Setup.exe.sig --file installer/dist/TurtleClient-Setup.exe.sha256
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
