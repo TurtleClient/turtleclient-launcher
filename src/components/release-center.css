@@ -1,0 +1,14 @@
+.turtle-release-button { border:1px solid #6d8b806b; border-radius:6px; padding:5px 10px; color:inherit; background:#6d8b801a; cursor:pointer; }
+.turtle-release-button:hover,.turtle-release-button[aria-pressed=true] { border-color:#53d89d; }
+.turtle-release-dialog { position:fixed; inset:0; margin:auto; width:min(820px, calc(100vw - 42px)); max-height:84vh; border:1px solid #31574b; border-radius:12px; background:#15221f; color:#e7f2eb; padding:20px; box-shadow:0 12px 64px #0009; }
+.turtle-release-dialog::backdrop { background:#080f0bc4; }
+.turtle-release-dialog header,.turtle-release-dialog nav { display:flex; gap:10px; align-items:center; }
+.turtle-release-dialog header { justify-content:space-between; margin-bottom:16px; }
+.turtle-release-dialog article { display:grid; grid-template-columns:125px 1fr; gap:14px; padding:16px 0; border-top:1px solid #68897955; }
+.turtle-release-dialog section { margin-top:16px; overflow-wrap:anywhere; }
+.turtle-release-version { display:grid; align-content:start; }
+.turtle-release-version time { opacity:.76; }
+.turtle-release-notices { position:fixed; z-index:200; right:14px; bottom:14px; display:grid; gap:8px; max-width:calc(100vw - 28px); }
+.turtle-release-notice { display:flex; justify-content:space-between; gap:10px; background:#162b22; color:#effff5; border:1px solid #53d89d; border-radius:8px; box-shadow:0 5px 25px #0005; }
+.turtle-release-notice button { display:grid; gap:4px; padding:9px 13px; text-align:left; color:inherit; background:transparent; border:0; cursor:pointer; }
+@media (max-width:480px) { .turtle-release-dialog article { grid-template-columns:1fr; } }
