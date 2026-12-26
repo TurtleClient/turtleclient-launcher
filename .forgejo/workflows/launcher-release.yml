@@ -6,6 +6,10 @@ on:
         description: New version for publication. Build checks use the checked-out version.
         type: string
         required: false
+      changelog:
+        description: Player-facing release notes, one change per line
+        type: string
+        required: false
       dry_run:
         description: Build, sign and verify without publishing
         type: boolean
@@ -117,6 +121,7 @@ jobs:
         if: steps.version.outputs.publish == 'true'
         env:
           GITHUB_RELEASE_TOKEN: ${{ secrets.UPDATER_COMPAT_TOKEN }}
+          TURTLE_RELEASE_NOTES: ${{ inputs.changelog }}
           RELEASE_VERSION: ${{ steps.version.outputs.version }}
         run: |
           python scripts/forgejo_release.py launcher --version $env:RELEASE_VERSION --directory "installer/dist/launcher-$env:RELEASE_VERSION" --file installer/dist/TurtleClient-Setup.exe --file installer/dist/TurtleClient-Setup.exe.sig --file installer/dist/TurtleClient-Setup.exe.sha256

@@ -1,8 +1,11 @@
+import { lazy, Suspense } from 'react'
 import { Icon } from './Icon'
 import { tauri } from '../ipc/tauri'
 import { showToast } from '../state/ui'
 import { tx, useT } from '../i18n'
 import { ServiceStatus } from './ServiceStatus'
+
+const ReleaseCenter = lazy(() => import('./ReleaseCenter').then(({ ReleaseCenter }) => ({ default: ReleaseCenter })))
 
 const win = () => {
   const T = tauri()
@@ -35,6 +38,9 @@ export function Titlebar() {
     <div className={'titlebar' + (IS_MAC ? ' mac' : '')}>
       <div className="tb-drag" data-tauri-drag-region="" style={{ flex: 1 }}></div>
       <ServiceStatus />
+      <Suspense fallback={<button className="tb-btn" type="button" disabled>Changelogs</button>}>
+        <ReleaseCenter />
+      </Suspense>
       <div className="tb-center">
         <img src="/turtleclient-icon.svg" alt="" style={{ width: '22px', height: '22px', borderRadius: '6px' }} />
         <span className="tb-name">TURTLECLIENT LAUNCHER</span>

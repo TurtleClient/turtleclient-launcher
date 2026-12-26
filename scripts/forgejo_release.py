@@ -199,11 +199,17 @@ def main():
         manifest = update_manifest(args.version, installer, signature.read_text().strip())
         manifest_path = args.directory / "latest.json"
         manifest_path.write_text(json.dumps(manifest, indent=2) + "\n")
+        notes = [line.strip()[:500] for line in os.environ.get("TURTLE_RELEASE_NOTES", "").splitlines()
+                 if line.strip()][:24]
+        if notes:
+            manifest["notes"] = "\n".join(f"- {line}" for line in notes)
+            manifest_path.write_text(json.dumps(manifest, indent=2) + "\n")
+        body = manifest["notes"]
         files = [installer, signature, manifest_path] + args.file
         # Publish the compatibility copy first. Existing launchers use its URL.
         bridge = ReleaseApi("TurtleClient/turtleclient-launcher", github=True)
-        bridge.publish("v" + args.version, "TurtleClient Launcher " + args.version, files, "Built and signed on Forgejo")
-        api.publish("v" + args.version, "TurtleClient Launcher " + args.version, files, "Built and signed on Forgejo")
+        bridge.publish("v" + args.version, "TurtleClient Launcher " + args.version, files, body)
+        api.publish("v" + args.version, "TurtleClient Launcher " + args.version, files, body)
 
 
 if __name__ == "__main__":
