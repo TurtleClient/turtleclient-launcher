@@ -1,4 +1,9 @@
 {
+  "Turtle: open accounts": "Open accounts",
+  "Turtle: check play access again": "Check play access again",
+  "Turtle: open Game settings": "Open Game settings",
+  "Turtle: retry start": "Retry launch",
+  "Turtle: Minecraft resources will be prepared when you play.": "Minecraft resources will be prepared when you play.",
   "Turtle: resource paths changed during repair. Check the current paths and try again.": "resource paths changed during repair. Check the current paths and try again.",
   "Turtle: Minecraft resources ready.": "Minecraft resources ready.",
   "Turtle: resource folder is missing or not selected.": "resource folder is missing or not selected.",

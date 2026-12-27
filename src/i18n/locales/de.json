@@ -1,4 +1,9 @@
 {
+  "Turtle: open accounts": "Konten öffnen",
+  "Turtle: check play access again": "Spielfreigabe erneut prüfen",
+  "Turtle: open Game settings": "Spieleinstellungen öffnen",
+  "Turtle: retry start": "Start wiederholen",
+  "Turtle: Minecraft resources will be prepared when you play.": "Die Minecraft-Ressourcen werden beim Start vorbereitet.",
   "Turtle: resource paths changed during repair. Check the current paths and try again.": "Die Ressourcenpfade wurden während der Reparatur geändert. Prüfe die aktuellen Pfade und versuche es erneut.",
   "Turtle: Minecraft resources ready.": "Die Minecraft-Ressourcen sind bereit.",
   "Turtle: resource folder is missing or not selected.": "Der Ressourcenordner fehlt oder wurde noch nicht ausgewählt.",

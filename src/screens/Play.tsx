@@ -56,7 +56,9 @@ import '../styles/pixel/turtle-home.css'
 import { TIERS_SECTION_PUBLIC } from '../lib/tiersSection'
 import { liveInterval } from '../lib/liveInterval'
 import { clientUpdateLabel, playAccessLabel, useTurtlePlayAccess, useTurtleRuntime } from '../lib/useTurtleRuntime'
-import { openSettings } from '../state/ui'
+import { openModal, openSettings } from '../state/ui'
+import { playDiagnosis } from '../lib/playDiagnosis'
+import { serviceError, turtle } from '../lib/turtleclient'
 import { BRAND } from '../lib/branding'
 import { useAccounts } from '../state/accounts'
 import { refreshTurtlePlaytime, useTurtlePlaytime } from '../state/turtlePlaytime'
@@ -169,7 +171,49 @@ export function Play({ on }: { on: boolean }) {
     picked && (picked.kind !== 'build' || profiles.some((p) => p.name === picked.name)) ? picked : null
   const nativeSelected = !chosen
   const native = useTurtleRuntime(on && nativeSelected)
-  const playAccess = useTurtlePlayAccess(on && nativeSelected)
+  const [accessRetry, setAccessRetry] = useState(0)
+  const [repairingStart, setRepairingStart] = useState(false)
+  const [repairError, setRepairError] = useState<string>()
+  const playAccess = useTurtlePlayAccess(on && nativeSelected, accessRetry)
+  const startDiagnosis = nativeSelected && !native.running && !native.busy
+    ? playDiagnosis(playAccess, repairError ?? native.failure, native.preflight)
+    : undefined
+  const diagnosisAction = startDiagnosis?.action
+  const diagnosisButton = diagnosisAction && {
+    account: 'Turtle: open accounts',
+    'verify-access': 'Turtle: check play access again',
+    update: 'Turtle: check for client updates',
+    settings: 'Turtle: open Game settings',
+    resources: 'Turtle: repair Minecraft resources',
+    retry: 'Turtle: retry start',
+  }[diagnosisAction]
+
+  async function repairStart() {
+    if (repairingStart || !diagnosisAction) return
+    if (diagnosisAction === 'account') return openModal('accModal')
+    if (diagnosisAction === 'verify-access') return setAccessRetry(n => n + 1)
+    if (diagnosisAction === 'settings') return openSettings('game')
+    if (diagnosisAction === 'retry') {
+      setRepairError(undefined)
+      await native.launch()
+      return
+    }
+    const settings = native.settings
+    if (diagnosisAction === 'resources' && !settings) return openSettings('game')
+    setRepairingStart(true)
+    setRepairError(undefined)
+    try {
+      if (diagnosisAction === 'update') await turtle('turtle_client_update')
+      else if (settings) await turtle('turtle_resource_repair', {
+        resourceFolder: settings.resources, minecraftSource: settings.minecraft_source ?? '',
+      })
+      native.clearFailure()
+      native.refresh()
+    } catch (error) {
+      setRepairError(String(error))
+      showToast(t(serviceError(error)), 'error')
+    } finally { setRepairingStart(false) }
+  }
   const nativeLocked = nativeSelected && playAccess !== 'allowed'
   const nativeAccessLabel = playAccessLabel(playAccess)
   const nativeUpdating=nativeSelected && ['checking','downloading','installing'].includes(native.clientUpdate?.phase || '')
@@ -413,10 +457,11 @@ export function Play({ on }: { on: boolean }) {
               data-id={modeId}
               data-private={mode?.kind === 'build' ? '' : undefined}
               data-sound={mode ? undefined : 'open'}
-              disabled={nativeSelected && (native.busy || native.running || nativeLocked)}
+              disabled={nativeSelected && (native.busy || native.running || nativeLocked || repairingStart)}
+              aria-describedby={startDiagnosis ? 'turtle-start-diagnosis' : undefined}
               title={nativeLocked ? nativeAccessLabel : undefined}
               onClick={() => {
-                if (nativeSelected) {void native.launch(); return}
+                if (nativeSelected) {setRepairError(undefined); void native.launch(); return}
                 // Второе нажатие во время подготовки — отмена запуска
                 // (владелец 24.09.2026, 17:26).
                 if (btn.kind === 'installing') {
@@ -442,7 +487,7 @@ export function Play({ on }: { on: boolean }) {
                   {nativeUpdating ? <><span className="play-stage">{clientUpdateLabel(native.clientUpdate)}</span><span className="play-pct"><span className="spin" aria-hidden="true" />TurtleClient</span></> : nativeSelected && (native.busy || native.running) ? (native.busy ? clientUpdateLabel(native.clientUpdate) : t('Turtle: client running')) : nativeLocked ? (
                     <>
                       {t('Играть')}
-                      <span className="play-stage">{nativeAccessLabel}</span>
+                      {!startDiagnosis && <span className="play-stage">{nativeAccessLabel}</span>}
                     </>
                   ) : btn.kind === 'installing' ? (
                     <>
@@ -483,6 +528,14 @@ export function Play({ on }: { on: boolean }) {
                 </span>
               </span>
             </button>
+          )}
+          {startDiagnosis && diagnosisButton && (
+            <div className="turtle-start-diagnosis" id="turtle-start-diagnosis">
+              <span role="status">{t(startDiagnosis.message)}</span>
+              <button type="button" className="btn sm secondary" disabled={repairingStart} onClick={() => void repairStart()}>
+                {repairingStart ? t('Turtle: checking and repairing resources…') : t(diagnosisButton)}
+              </button>
+            </div>
           )}
           {/* В пати — выход вместо сундука (владелец 11.10.2026): без него, когда
               зашли незнакомцы и не жмут «Готов», уйти можно было только из меню на
