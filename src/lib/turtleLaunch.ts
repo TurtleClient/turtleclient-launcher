@@ -6,15 +6,18 @@ import { serviceError, turtle } from './turtleclient'
 import type { TurtleStatus } from './turtleclient'
 let starting = false
 /** Starts the native client; with a friend's invite code it joins that world at start. */
-export async function launchTurtleClient(join?: string): Promise<boolean> {
+export async function launchTurtleClient(join?: string, onFailure?: (error: unknown) => void): Promise<boolean> {
   if (starting) return false
   const account = getAccount()
   if (!account || account.kind !== 'microsoft') { showToast(t('Turtle: sign in with a Microsoft Minecraft account.'), 'error'); return false }
   starting = true
   try { await turtle('turtle_launch', { accountId: account.id, nick: account.nick, join: join || null }); return true }
   catch (e) {
-    showToast(t(serviceError(e)), 'error')
-    if (/executable|resources|game_dir|settings_corrupt/.test(String(e))) openSettings('game')
+    if (onFailure) onFailure(e)
+    else {
+      showToast(t(serviceError(e)), 'error')
+      if (/executable|resources|game_dir|settings_corrupt/.test(String(e))) openSettings('game')
+    }
     return false
   } finally { starting = false }
 }

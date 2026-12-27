@@ -80,3 +80,12 @@
    об этом было нечем (аудит 22.09.2026) — на полке он виден всегда. */
 .pl-shelf .build-cover .mini-play { opacity: 1; transform: translate(-50%, -50%) scale(.94); }
 .pl-shelf .build-card:hover .mini-play { transform: translate(-50%, -50%); }
+
+.turtle-start-diagnosis {
+  display: grid;
+  gap: 6px;
+  max-width: 290px;
+  padding: 8px;
+  font-size: 12px;
+}
+.turtle-start-diagnosis button { justify-self: start; }
