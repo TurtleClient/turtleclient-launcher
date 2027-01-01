@@ -146,6 +146,12 @@ for (const { id, emote } of collections) {
   }
 }
 const STOCK_NAMES: Record<string, string> = {
+  midnight_bundle: 'New Year 2027',
+  midnight_head: 'Midnight Tiara',
+  midnight_back: 'Skyrocket Regalia',
+  midnight_trail: 'Confetti Trail',
+  midnight_aura: 'Champagne Burst',
+  midnight_finale: 'Midnight Finale',
   demon_aura: 'Infernal Aura',
   angel_aura: 'Celestial Aura',
   husky_aura: 'Snow Trail',
@@ -191,6 +197,7 @@ export function productOf(line: CartLine) {
 
 /** Ocean names some stock items by their id (`spooky_dance`); make those readable. */
 export function displayName(name: string, id: string): string {
+  if (id.startsWith('midnight_') && STOCK_NAMES[id]) return STOCK_NAMES[id]
   const base = name && name !== id ? name : id.replace(/_bundle$/, ' bundle')
   const words = base.replace(/[_-]+/g, ' ').trim()
   if (!words) return id
@@ -204,7 +211,11 @@ export function ownsItem(owned: readonly OceanItem[], line: Pick<CartLine, 'kind
 
 /** Price in Shells; `null` means not for sale to this player (usually Turtle Plus only). */
 export function priceOf(inv: ShopInventory, line: CartLine): number | null {
-  if (line.bundle) return inv.rewards?.bundles?.[line.id]?.price ?? null
+  if (line.bundle) {
+    const quote = inv.rewards?.bundles?.[line.id]
+    if (quote?.ends_at != null && Date.now() >= quote.ends_at * 1000) return null
+    return quote?.price ?? null
+  }
   const prices = inv.catalog_prices
   const key = line.kind === 'cape' ? 'cape:' + line.hash : line.kind + ':' + line.id
   if (key in prices) return prices[key]
@@ -238,10 +249,14 @@ export function shopEntries(inv: ShopInventory): ShopEntry[] {
   const seen = new Set<string>()
   const rows: ShopEntry[] = []
   for (const [id, quote] of Object.entries(inv.rewards?.bundles ?? {})) {
-    if (hidden.has('promo_bundle:' + id) || (quote.price === null && !quote.owned)) continue
-    rows.push({ ...bundleLine(id), price: quote.price, owned: quote.owned, plusOnly: false, endsAt: quote.ends_at })
+    const line = bundleLine(id)
+    const price = priceOf(inv, line)
+    if (hidden.has('promo_bundle:' + id) || (price === null && !quote.owned)) continue
+    rows.push({ ...line, price, owned: quote.owned, plusOnly: false, endsAt: quote.ends_at })
   }
   for (const item of inv.catalog_items) {
+    // Ocean includes the seasonal pieces for try-on. Only the set can be bought.
+    if (item.owner === 'turtle' && item.id.startsWith('midnight_') && STOCK_NAMES[item.id]) continue
     const line = lineOf(item)
     if (seen.has(line.key) || hidden.has(item.kind + ':' + item.id)) continue
     seen.add(line.key)
