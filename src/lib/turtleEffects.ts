@@ -217,7 +217,7 @@ async function collectionSheet(): Promise<HTMLCanvasElement> {
   if (collectionCanvas) return collectionCanvas
   const sheet = document.createElement('canvas')
   sheet.width = 64
-  sheet.height = 32
+  sheet.height = 48
   const ctx = sheet.getContext('2d')!
   collectionMarks.forEach((rows, tile) => rows.forEach((bits, y) => {
     for (let x = 0; x < 12; x++) {
@@ -233,12 +233,12 @@ async function collectionSheet(): Promise<HTMLCanvasElement> {
 function collectionUV(tile: number): [number, number, number, number] {
   const x = (tile % 4) * 16
   const y = Math.floor(tile / 4) * 16
-  return [(x + 0.5) / 64, (y + 0.5) / 32, (x + 15.5) / 64, (y + 15.5) / 32]
+  return [(x + 0.5) / 64, (y + 0.5) / 48, (x + 15.5) / 64, (y + 15.5) / 48]
 }
 
 function auraBuild(style: number) {
   const inferno = style === INFERNO
-  const [columns, rows, tileHeight] = style >= 7 ? [4, 2, 16] : inferno ? [5, 1, 24] : [3, 2, 16]
+  const [columns, rows, tileHeight] = style >= 7 ? [4, 3, 16] : inferno ? [5, 1, 24] : [3, 2, 16]
   const offset = new Vector3()
   const x = new Vector3()
   const y = new Vector3()
@@ -262,7 +262,7 @@ function auraBuild(style: number) {
       const theme = style - 7
       const { primary, highlight } = collections[theme]
       for (let i = 0; i < 18; i++) {
-        const age = fract(time * 0.32 + i * 0.381)
+        const age = theme === 7 ? fract(time * 0.72 + (i % 2) * 0.5) : fract(time * 0.32 + i * 0.381)
         const angle = i * 2.39996 + time * 0.62
         const sign = i % 4 < 2 ? 1 : -1
         const a = angle + time * 0.6
@@ -275,6 +275,11 @@ function auraBuild(style: number) {
           case 3: orbit = [angle - age * 2, 0.65 + age * 0.28, 1.82 - age * 1.69, 0.11 + 0.15 * age, -angle * 0.35]; break
           case 4: orbit = [angle + time, 0.71, 0.18 + 1.35 * age, 0.17 + 0.055 * Math.sin(time * 10 + i), 0.42 * Math.sin(angle)]; break
           case 5: orbit = [angle, 0.86, 0.99 + 0.67 * Math.cos(angle), 0.19, angle * 0.6]; break
+          case 7: {
+            const azimuth = Math.floor(i / 2) * 2.4 + time * 0.42
+            orbit = [azimuth, age * 0.54, 0.14 + age * (4.8 + 0.76 * Math.sin(azimuth) - 4.55 * age), 0.145 - age * 0.055, azimuth + age * 3]
+            break
+          }
           default: orbit = [angle, 0.53 + 0.3 * age, 0.06 + age ** 2 * 1.14, 0.15 + 0.035 * Math.cos(angle * 2), 0.45 * Math.sin(angle)]
         }
         const [theta, radius, height, scale, roll] = orbit
@@ -282,7 +287,7 @@ function auraBuild(style: number) {
         const size = spark ? scale * 0.55 : scale
         const [r, g, b] = spark ? highlight : primary
         const alpha = Math.min(age * 6, (1 - age) * 5, 1) * 0.93
-        sprite(spark ? 7 : theme, [Math.cos(theta) * radius, height, Math.sin(theta) * radius], [size, size], roll, faded(alpha, (r << 16) | (g << 8) | b))
+        sprite(spark ? 8 : theme, [Math.cos(theta) * radius + (theme === 7 ? (spark ? 0.61 : -0.61) : 0), height, Math.sin(theta) * radius], [size, size], roll, faded(alpha, (r << 16) | (g << 8) | b))
       }
     } else if (style === 0) {
       ;([[-0.43, 0.17, 0.6], [0.0, -0.15, 0.77], [0.46, 0.13, 0.62]] as const).forEach(([cx, cz, size], i) => {
@@ -389,7 +394,7 @@ function trailBuild(style: number) {
   const theme = style - 3
   const pack = collections[theme]
   const mark = collectionUV(theme)
-  const glint = collectionUV(7)
+  const glint = collectionUV(8)
   const palette: [Rgb, Rgb] = pack ? [[...pack.primary], [...pack.highlight]] : style === 0 ? [[255, 90, 28], [255, 191, 78]] : style === 1 ? [[239, 249, 255], [255, 221, 118]] : [[206, 239, 255], [116, 205, 255]]
   // The white texel and the neutral flames on the 80x28 trail sheet.
   const white: [number, number, number, number] = [1 / 80, 25 / 28, 3 / 80, 27 / 28]
@@ -418,6 +423,12 @@ function trailBuild(style: number) {
           case 3: motion = [sign * 0.06, 0, Math.sin(phase) * 0.8, 0.18]; break
           case 4: motion = [sign * 0.075, 0, sign * 0.54, 0.16]; break
           case 5: motion = [Math.cos(phase + age * 2) * 0.2, 0.15 + age * 0.36, age + phase, 0.12]; break
+          case 7: {
+            const t = age / TRAIL_LIFE
+            const flutter = Math.sin(phase + t * 9)
+            motion = [sign * (0.12 + t * 0.32) + 0.055 * flutter, 0.08 + t * (1.3 + 0.22 * Math.cos(phase)) * (1 - t), phase + sign * t * 6, 0.095 + flutter * 0.026]
+            break
+          }
           default: motion = [sign * 0.16, 0.095, sign * 0.35, 0.125]
         }
         const [dx, dy, roll, scale] = motion

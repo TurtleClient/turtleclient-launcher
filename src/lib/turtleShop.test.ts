@@ -20,6 +20,20 @@ const inventory = (patch: Partial<ShopInventory> = {}): ShopInventory => ({
 })
 
 describe('prices and ownership follow Ocean', () => {
+  test('New Year preview pieces stay in the set and expired quotes cannot be purchased', () => {
+    const midnight = { price: 2400, owned: false, ends_at: Math.floor(Date.now() / 1000) + 3600 }
+    const inv = inventory({
+      catalog_items: [{ ...halo, id: 'midnight_head' }, { ...wings, id: 'midnight_back' }],
+      rewards: { daily_amount: 25, daily_streak: 2, daily_claimed: false, bundles: { midnight_bundle: midnight } },
+    })
+    expect(shopEntries(inv).map(row => row.name)).toEqual(['New Year 2027'])
+    expect(priceOf(inv, bundleLine('midnight_bundle'))).toBe(2400)
+    midnight.ends_at = Math.floor(Date.now() / 1000)
+    expect(shopEntries(inv)).toHaveLength(0)
+    expect(priceOf(inv, bundleLine('midnight_bundle'))).toBeNull()
+    midnight.owned = true
+    expect(shopEntries(inv)[0].owned).toBe(true)
+  })
   test('confirmed free selections use an explicit free-only request, while ordinary purchases keep their identity',()=>{
     const perks={month:'2026-11',unlimited:false,monthly_limit:2,used:0,remaining:2,giveaway_limit:1,giveaway_remaining:1,choice_costs:{angel_halo:1},giveaway_products:[],giveaways:[]}
     const inv=inventory({perks})

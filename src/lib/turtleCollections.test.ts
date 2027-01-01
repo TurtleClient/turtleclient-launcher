@@ -5,8 +5,8 @@ import { bundleParts } from './turtleShop'
 import { collectionMarks, collections } from './turtleCollections'
 import { auraStyle, trailStyle, turtleAura, turtleTrail } from './turtleEffects'
 
-test('all seven collections preview the two current stock models and their own effects before purchase', () => {
-  expect(collections.length).toBe(7)
+test('all seasonal and permanent collections preview the two current stock models and their own effects before purchase', () => {
+  expect(collections.length).toBe(8)
   const ids = new Set<string>()
   for (const [index, pack] of collections.entries()) {
     const models = ['back', 'head'].map((slot, part) => ({
@@ -22,8 +22,8 @@ test('all seven collections preview the two current stock models and their own e
     expect(parts[4].id).toBe(pack.emote)
     parts.forEach(p => ids.add(p.id))
   }
-  expect(ids.size).toBe(35)
-  expect(new Set(collectionMarks.map(rows => rows.join(','))).size).toBe(8)
+  expect(ids.size).toBe(40)
+  expect(new Set(collectionMarks.map(rows => rows.join(','))).size).toBe(9)
   for (const old of ['demon', 'angel', 'husky']) expect(bundleParts(null, old + '_bundle')).toHaveLength(5)
   expect(bundleParts(null, 'missing_bundle')).toHaveLength(0)
 })
@@ -57,7 +57,7 @@ test('each collection produces finite, changing geometry with its own texture co
           fx.dispose()
         }
       }
-      expect(tiles.size).toBe(7)
+      expect(tiles.size).toBe(8)
     }
   } finally {
     if (descriptor) Object.defineProperty(globalThis, 'document', descriptor)
